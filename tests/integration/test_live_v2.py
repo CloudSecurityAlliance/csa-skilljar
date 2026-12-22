@@ -114,14 +114,14 @@ def test_question_banks_are_readable(live_client):
     assert "data" in items
 
 
-def test_bank_assignments_are_readable_and_unpaginated(live_client):
+def test_bank_assignments_are_readable_and_complete(live_client):
     quizzes = live_client.list_quizzes(page_size=3)["data"]
     if not quizzes:
         pytest.skip("organization has no quizzes")
     env = live_client.list_bank_assignments(quiz_id=quizzes[0]["id"])
     assert "data" in env
     assert "has_more" not in env, (
-        "this endpoint is documented as returning a plain unpaginated envelope"
+        "every page is collected, so the result must not look like one page"
     )
 
 
