@@ -131,6 +131,19 @@ def test_a_cursor_that_repeats_is_refused_rather_than_followed_forever():
 
 
 @respx.mock
+def test_a_longer_cursor_loop_is_refused_too():
+    """p1 -> p2 -> p1: no page points at itself, so only the collected set sees it."""
+    def page(cursor):
+        return httpx.Response(200, json=envelope(
+            ["a"], f"/v2/clients/?page%5Bcursor%5D={cursor}"))
+    route = respx.get(f"{BASE}/v2/clients/").mock(
+        side_effect=[page("p1"), page("p2"), page("p1")])
+    with pytest.raises(exc.ApiError, match="same page cursor"):
+        backend("clients:read").list_oauth_clients()
+    assert route.call_count == 3
+
+
+@respx.mock
 def test_a_next_link_back_to_the_same_page_is_an_error():
     respx.get(COURSES).mock(return_value=httpx.Response(
         200, json=envelope(["a"], "/v2/courses/?page%5Bcursor%5D=p2")))
