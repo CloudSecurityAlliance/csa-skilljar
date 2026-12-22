@@ -84,7 +84,7 @@ def register_web_package_tools(app: MCPServer,
 
         A web package is a self-contained bundle of hosted content that a lesson can
         point at. This returns EVERY live one in a single response: it is not paginated
-        and takes no arguments, because Skilljar's endpoint offers neither.
+        and takes no arguments. Skilljar's endpoint does page; every page is collected here.
 
         Deleted packages are not listed. `state` is PROCESSING, READY or ERROR - only
         READY packages are usable by a lesson.

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import copy
 from typing import Any, Protocol, runtime_checkable
+from urllib.parse import parse_qs, urlsplit
 
 import httpx
 
@@ -15,6 +16,41 @@ from .auth import V2Credentials
 from .scopes import is_known_operation, scopes_for
 
 Envelope = dict[str, Any]
+
+
+def _with_cursor(body: Envelope, spec_path: str) -> Envelope:
+    """Translate v2's `links.next` into the `has_more` / `next_cursor` pair (#141).
+
+    Skilljar removed that pair from the top of every list envelope; `links.next` is now
+    the only paging signal. Translating here keeps one contract for every list tool.
+
+    Only the cursor is taken from the link. The next request is rebuilt from our own path
+    and filters, so a link can never choose the host or widen a query.
+
+    Paging we cannot read is an ERROR. Treating it as "no more pages" is the defect this
+    replaces: a truncated list that says it is complete.
+    """
+    if not spec_path.endswith("/"):
+        return body         # one resource: every v2 collection path ends in a slash
+    if not isinstance(body.get("data"), list):
+        raise exc.ApiError(f"Skilljar returned no list of rows for {spec_path}")
+    links = body.get("links")
+    if not isinstance(links, dict) or "next" not in links:
+        raise exc.ApiError(
+            f"Skilljar returned a list for {spec_path} with no paging link, so whether it "
+            f"is complete is unknown")
+    link = links["next"]
+    if link is None:
+        return {**body, "has_more": False, "next_cursor": None}
+    try:
+        cursors = (parse_qs(urlsplit(link).query).get("page[cursor]", [])
+                   if isinstance(link, str) else [])
+    except ValueError:      # urlsplit refuses some malformed links outright
+        cursors = []
+    if len(cursors) != 1:
+        raise exc.ApiError(
+            f"Skilljar returned a paging link for {spec_path} with no usable page cursor")
+    return {**body, "has_more": True, "next_cursor": cursors[0]}
 
 
 def parse_batch(envelope: Envelope) -> dict[str, Any]:
@@ -1015,7 +1051,7 @@ class FakeBackend:
     def deactivate_student(self, *, student_id: str) -> Envelope:
         row = self.get_student(student_id=student_id)["data"]
         row["attributes"]["is_inactive"] = True
-        return {"data": row}
+        return {"data": {"type": "students", "id": student_id}}
 
     def set_student_password(self, *, student_id: str, password: str) -> Envelope:
         self.get_student(student_id=student_id)     # 404s for an unknown id
@@ -1298,7 +1334,7 @@ class FakeBackend:
             published_course_id=published_course_id)["data"]
         row["attributes"]["live"] = False
         row["attributes"]["slug"] = None          # the slug is freed
-        return {"data": row}
+        return {"data": {"type": "published-courses", "id": published_course_id}}
 
     def unpublish_published_course(self, *, published_course_id: str) -> Envelope:
         row = self.get_published_course(
@@ -1460,7 +1496,7 @@ class FakeBackend:
                 f"web package {web_package_id} is still used by a lesson in a live "
                 f"course. Unpublish the course or repoint the lesson first.")
         row["attributes"]["state"] = "DELETED"
-        return {"data": row}
+        return {"data": {"type": "web-packages", "id": web_package_id}}
 
     def register_oauth_client(self, *, client_name: str,
                               redirect_uris: list[str] | None = None,
@@ -1543,7 +1579,7 @@ class FakeBackend:
         """DELETE upstream, but the summary says "Deactivate client". The row survives."""
         row = self.get_oauth_client(client_id=client_id)["data"]
         row["attributes"]["is_active"] = False
-        return {"data": row}
+        return {"data": {"type": "clients", "id": client_id}}
 
     def rotate_oauth_client_secret(self, *, client_id: str) -> Envelope:
         row = self.get_oauth_client(client_id=client_id)["data"]
@@ -1585,7 +1621,8 @@ class V2Backend:
 
     def _send(self, method: str, path: str, body: dict[str, Any] | None = None,
               *, template: str | None = None,
-              headers: dict[str, str] | None = None) -> Envelope:
+              headers: dict[str, str] | None = None,
+              no_content: Envelope | None = None) -> Envelope:
         """POST/PATCH/DELETE with the same guarantees as `_get`.
 
         Deliberately shares `_check_scope` and `_receive` rather than duplicating them:
@@ -1604,6 +1641,8 @@ class V2Backend:
             r = self._http.request(method, f"{self._base}{path}", json=body, headers=sent)
         except httpx.HTTPError as e:
             raise exc.ApiError(f"could not reach Skilljar: {e}") from e
+        if r.status_code == 204 and no_content is not None:
+            return no_content
         return self._receive(r, spec_path)
 
     def _check_scope(self, method: str, spec_path: str) -> None:
@@ -1667,7 +1706,42 @@ class V2Backend:
                          "Accept": "application/json"})
         except httpx.HTTPError as e:
             raise exc.ApiError(f"could not reach Skilljar: {e}") from e
-        return self._receive(r, spec_path)
+        page = _with_cursor(self._receive(r, spec_path), spec_path)
+        # A next page that is this page would have a caller loop forever.
+        if page.get("has_more") and page["next_cursor"] == (params or {}).get("page[cursor]"):
+            raise exc.ApiError(
+                f"Skilljar returned the same page cursor twice for {spec_path}")
+        return page
+
+    def _get_all(self, path: str, params: dict[str, Any] | None = None,
+                 *, template: str | None = None) -> Envelope:
+        """Every page of a list whose tool offers no cursor.
+
+        These endpoints were unpaginated when their tools were written and now page at 25.
+        The result carries no `has_more`: it is the whole list, not one page of it.
+        """
+        spec_path = template or path
+        first = page = self._get(path, params, template=template)
+        rows = list(page["data"])
+        seen: set[str] = set()
+        while page.get("has_more"):
+            cursor = page["next_cursor"]
+            if cursor in seen:
+                raise exc.ApiError(
+                    f"Skilljar returned the same page cursor twice for {spec_path}")
+            seen.add(cursor)
+            page = self._get(path, {**(params or {}), "page[cursor]": cursor},
+                             template=template)
+            rows.extend(page["data"])
+        whole = {k: v for k, v in first.items()
+                 if k not in ("has_more", "next_cursor", "links")}
+        return {**whole, "data": rows}
+
+    def _delete_one(self, path: str, *, template: str, kind: str,
+                    resource_id: str) -> Envelope:
+        """DELETE one resource. Success is 204 with no body, so name what was deleted."""
+        return self._send("DELETE", path, {}, template=template,
+                          no_content={"data": {"type": kind, "id": resource_id}})
 
     def list_courses(self, *, title: str | None = None, cursor: str | None = None,
                      page_size: int | None = None) -> Envelope:
@@ -1787,8 +1861,8 @@ class V2Backend:
             "data": [{"type": "question-banks", "id": b} for b in bank_ids]})
 
     def list_bank_assignments(self, *, quiz_id: str) -> Envelope:
-        return self._get(f"/v2/quizzes/{quiz_id}/question-banks/",
-                         template="/v2/quizzes/{quiz_id}/question-banks/")
+        return self._get_all(f"/v2/quizzes/{quiz_id}/question-banks/",
+                             template="/v2/quizzes/{quiz_id}/question-banks/")
 
     def bind_banks(self, *, quiz_id: str, items: list[dict[str, Any]]) -> Envelope:
         return self._send("POST", f"/v2/quizzes/{quiz_id}/question-banks/",
@@ -1879,9 +1953,9 @@ class V2Backend:
 
     def list_course_ratings(self, *, course_id: str,
                             student_id: str | None = None) -> Envelope:
-        return self._get(f"/v2/analytics/courses/{course_id}/ratings/",
-                         {"filter[student.id]": student_id},
-                         template="/v2/analytics/courses/{course_id}/ratings/")
+        return self._get_all(f"/v2/analytics/courses/{course_id}/ratings/",
+                             {"filter[student.id]": student_id},
+                             template="/v2/analytics/courses/{course_id}/ratings/")
 
     def list_students(self, *, email: str | None = None, first_name: str | None = None,
                       last_name: str | None = None, is_inactive: bool | None = None,
@@ -1917,8 +1991,8 @@ class V2Backend:
                           headers={"X-Confirm-Destructive": "true"})
 
     def deactivate_student(self, *, student_id: str) -> Envelope:
-        return self._send("DELETE", f"/v2/students/{student_id}", {},
-                          template="/v2/students/{id}")
+        return self._delete_one(f"/v2/students/{student_id}", template="/v2/students/{id}",
+                                kind="students", resource_id=student_id)
 
     def set_student_password(self, *, student_id: str, password: str) -> Envelope:
         return self._send("POST", f"/v2/students/{student_id}/set-password/",
@@ -2047,8 +2121,8 @@ class V2Backend:
                      for a in items]})
 
     def delete_published_course(self, *, published_course_id: str) -> Envelope:
-        return self._send("DELETE", f"/v2/published-courses/{published_course_id}", {},
-                          template="/v2/published-courses/{id}")
+        return self._delete_one(f"/v2/published-courses/{published_course_id}", template="/v2/published-courses/{id}",
+                                kind="published-courses", resource_id=published_course_id)
 
     def unpublish_published_course(self, *, published_course_id: str) -> Envelope:
         return self._send("POST",
@@ -2100,8 +2174,8 @@ class V2Backend:
     # --- web packages and client registration ----------------------------------------
 
     def list_web_packages(self) -> Envelope:
-        # No pagination parameters upstream; the whole list comes back.
-        return self._get("/v2/web-packages/")
+        # The tool offers no cursor, so collect every page.
+        return self._get_all("/v2/web-packages/")
 
     def get_web_package(self, *, web_package_id: str) -> Envelope:
         return self._get(f"/v2/web-packages/{web_package_id}",
@@ -2117,8 +2191,8 @@ class V2Backend:
                       "attributes": {"title": a.get("title")}} for a in items]})
 
     def delete_web_package(self, *, web_package_id: str) -> Envelope:
-        return self._send("DELETE", f"/v2/web-packages/{web_package_id}", {},
-                          template="/v2/web-packages/{id}")
+        return self._delete_one(f"/v2/web-packages/{web_package_id}", template="/v2/web-packages/{id}",
+                                kind="web-packages", resource_id=web_package_id)
 
     def register_oauth_client(self, *, client_name: str,
                               redirect_uris: list[str] | None = None,
@@ -2194,7 +2268,7 @@ class V2Backend:
     # --- credential administration (Block 10) -----------------------------------------
 
     def list_oauth_clients(self) -> Envelope:
-        return self._get("/v2/clients/")
+        return self._get_all("/v2/clients/")
 
     def get_oauth_client(self, *, client_id: str) -> Envelope:
         return self._get(f"/v2/clients/{client_id}", template="/v2/clients/{id}")
@@ -2220,15 +2294,15 @@ class V2Backend:
                           template="/v2/clients/{id}")
 
     def deactivate_oauth_client(self, *, client_id: str) -> Envelope:
-        return self._send("DELETE", f"/v2/clients/{client_id}", {},
-                          template="/v2/clients/{id}")
+        return self._delete_one(f"/v2/clients/{client_id}", template="/v2/clients/{id}",
+                                kind="clients", resource_id=client_id)
 
     def rotate_oauth_client_secret(self, *, client_id: str) -> Envelope:
         return self._send("POST", f"/v2/clients/{client_id}/rotate-secret", {},
                           template="/v2/clients/{id}/rotate-secret")
 
     def list_oauth_scopes(self) -> Envelope:
-        return self._get("/v2/scopes/")
+        return self._get_all("/v2/scopes/")
 
     def revoke_refresh_token(self, *, token: str,
                              token_type_hint: str | None = None) -> Envelope:

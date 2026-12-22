@@ -5,6 +5,20 @@ All notable changes to this project are documented here. Format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Fixed
+- **v2 list tools reported a truncated list as complete** (#141). Skilljar removed the
+  top-level `has_more` / `next_cursor` pair from its v2 lists and now signals the next page
+  only through `links.next`, so every v2 list tool that reports `has_more` answered `false` after one page.
+  The client now reads `links.next`. A list whose paging cannot be read is an error, not a
+  complete list. **Totals and "not found" answers taken from these tools since the upstream
+  change may be wrong.**
+- **Five lists that offer no cursor now return every page:** `list_web_packages`,
+  `list_oauth_clients`, `list_oauth_scopes`, `list_course_ratings` and `list_quiz_question_bank_assignments`.
+  Upstream began paging them at 25.
+- **A successful single delete no longer surfaces as an error.** Upstream answers 204 with no
+  body for `delete_web_package`, `deactivate_student`, `delete_published_course` and
+  `deactivate_oauth_client`; the result now names the deleted id.
+
 ### Added
 - **`package-cleanup` profile** for a one-off Skilljar test-package cleanup run. It grants
   exactly four capabilities: `publishing.read`, `publishing.write`, `webpackages.read` and
