@@ -8,7 +8,7 @@ All notable changes to this project are documented here. Format follows
 
 ### Fixed
 - **The weekly probe no longer reports drift when a connection drops partway through an error response.** It retries,
-  then says it could not check.
+  and says it could not check if every attempt fails.
 
 ## [0.17.0] - 2026-12-23
 ### Fixed
