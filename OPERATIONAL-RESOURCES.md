@@ -27,8 +27,8 @@ watching someone else's API rather than running our own.
 - **Serves** — the project's central premise. The coverage map has a shelf life (GOALS "shrink";
   `WAITING-FOR-001`), and this is the mechanism that notices, so retirement is triggered by
   evidence rather than by someone remembering to look.
-- **Reads from** — `api.skilljar.com` (spec documents, authorization-server metadata, endpoint
-  probes), `mcp.skilljar.com` (tool registry, credentials permitting)
+- **Reads from** — `api.skilljar.com` (authorization-server metadata, endpoint probes, the token
+  endpoint)
 - **Writes to** — GitHub Issues on this repo
 - **Backfill** — `none`
 - **Cadence** — weekly is deliberate. Skilljar ships on a release cadence measured in months; a
@@ -48,5 +48,5 @@ watching someone else's API rather than running our own.
 - **Owner** — Kurt Seifried
 - **Last touched** — 2026-08-26 (shipped)
 - **Next review** — 2026-11-26
-- **Notes** — Degrades gracefully without credentials: the spec and scope-catalogue checks need no
-  authentication, the registry check does. A skipped check is reported as skipped, never as passed.
+- **Notes** — Needs no credentials. The official MCP tool registry can't be read without a person signing in, so it
+  is compared by hand and reported as skipped, never as passed.

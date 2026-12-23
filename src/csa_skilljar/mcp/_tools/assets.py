@@ -60,7 +60,7 @@ def register_asset_tools(app: MCPServer,
     def list_assets() -> AssetListOut:
         """List the organization's asset library - the files courses are built from.
 
-        The way to see what content files exist. `list_lessons` returns a `content_asset_id`; this is what resolves it.
+        The way to see what content files exist. `get_asset` takes an id from here.
 
         `asset_type` is PDF, FILE, VIDEO_BOTR or TEMPLATE. `sync_completion` means the
         lesson is marked complete when the learner finishes the asset rather than when
@@ -86,8 +86,8 @@ def register_asset_tools(app: MCPServer,
     def get_asset(id: str) -> AssetOut:
         """Fetch one asset, INCLUDING A WORKING DOWNLOAD LINK.
 
-        `id` is the asset id, as `list_assets` returns and as a lesson's
-        `content_asset_id` refers to.
+        `id` is the asset id, as `list_assets` returns. The lesson tools don't return a
+        lesson's asset id.
 
         THE RETURNED download_url IS THE FILE, NOT A REFERENCE TO IT. It is a presigned
         link that needs NO Skilljar credentials and works for roughly an hour, and it is

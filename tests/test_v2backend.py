@@ -178,4 +178,5 @@ def test_every_v2_request_accepts_the_media_type_skilljar_documents():
     backend.list_courses()
     backend.create_courses(items=[{"title": "x"}])
     for route in (read, write):
-        assert "application/vnd.api+json" in route.calls[0].request.headers["Accept"]
+        accept = [part.strip() for part in route.calls[0].request.headers["Accept"].split(",")]
+        assert accept == ["application/vnd.api+json", "application/json"]      # no `;q=0`

@@ -45,10 +45,16 @@ def _snapshot_matching_responses():
 @pytest.fixture(autouse=True)
 def _grant_still_accepted(monkeypatch):
     """The grant probe calls urlopen itself, so without this the suite needs the network."""
+    sent = []
+
     def urlopen(req, timeout):
+        assert (req.full_url, req.get_method()) == (f"{cu.BASE}/v2/auth/token", "POST")
+        assert b"client_credentials" in req.data
+        sent.append(req)
         raise urllib.error.HTTPError(req.full_url, 401, "Unauthorized", None,
                                      io.BytesIO(b'{"error": "invalid_client"}'))
     monkeypatch.setattr(cu.urllib.request, "urlopen", urlopen)
+    return sent
 
 
 def test_the_probed_areas_are_the_advertised_ones_no_operation_uses():
@@ -62,10 +68,19 @@ def test_the_probed_areas_are_the_advertised_ones_no_operation_uses():
     assert set(cu.RESERVED_AREAS) == {s.split(":")[0] for s in advertised} - {s.split(":")[0] for s in used}
 
 
-def test_clean_run_exits_zero(monkeypatch, capsys):
-    monkeypatch.setattr(cu, "_get", _snapshot_matching_responses())
+def test_clean_run_exits_zero(monkeypatch, capsys, _grant_still_accepted):
+    asked = []
+    respond = _snapshot_matching_responses()
+
+    def fake_get(url: str):
+        asked.append(url)
+        return respond(url)
+
+    monkeypatch.setattr(cu, "_get", fake_get)
     assert cu.main() == cu.EXIT_OK
     assert "no drift" in capsys.readouterr().out
+    assert {f"{cu.BASE}/v2/{area}/" for area in cu.RESERVED_AREAS} <= set(asked), "every area is really probed"
+    assert len(_grant_still_accepted) == 1, "and so is the sign-in grant"
 
 
 def test_a_shipped_reserved_area_is_drift_not_an_outage(monkeypatch, capsys):

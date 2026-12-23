@@ -408,7 +408,8 @@ Not exposed by the official server: `GET /v2/scopes/`, the six `/v2/clients/` op
 
 ## Appendix C — verified upstream facts
 
-Everything below was confirmed by probe on 2026-08-26, not read from vendor prose. Several
+Everything below was confirmed by probe on 2026-08-26, not read from vendor prose, except the counts from
+the documents (paths, operations, scopes, timestamps), which are those of 2026-12-22. Several
 published claims about this API proved wrong during design; treat undocumented assertions with
 suspicion and re-probe.
 

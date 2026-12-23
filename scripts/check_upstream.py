@@ -52,7 +52,7 @@ class Unreachable(Exception):
     a finding trains people to ignore findings.
     """
 
-# Scope areas advertised by the authorization server that had no endpoint on 2026-08-26.
+# Scope areas advertised by the authorization server that had no endpoint on 2026-12-22.
 # Each is a v1 family this project currently carries; a 401 here is the signal to plan
 # its retirement. See WAITING-FOR-001. An area comes off this list once it ships and an issue
 # tracks the move: `assets` and `paths` did (#81). `audit` did too, as

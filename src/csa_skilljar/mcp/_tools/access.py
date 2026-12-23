@@ -146,8 +146,8 @@ def v1_credential_detail(configured: bool) -> str:
         return "Configured."
     return (
         f"Set {V1_KEY_VAR} to a Skilljar v1 organization API key, issued from the "
-        f"Skilljar Dashboard ({DASHBOARD}). It unlocks the capabilities v2 has no "
-        f"endpoints for - learning paths, webhooks and event payloads, the asset "
+        f"Skilljar Dashboard ({DASHBOARD}). It unlocks the capabilities this server "
+        f"reads through v1 - learning paths, webhooks and event payloads, the asset "
         f"library, commerce, instructor-led training and taxonomy. It is a separate "
         f"credential from the v2 client id and secret, and neither substitutes for the "
         f"other."
