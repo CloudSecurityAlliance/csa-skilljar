@@ -33,7 +33,7 @@ import respx
 from csa_skilljar.auth import V2Credentials
 from csa_skilljar.backend import Backend, V2Backend
 
-ENVELOPE = {"data": [], "has_more": False, "next_cursor": None}
+ENVELOPE = {"data": [], "links": {"self": "/v2/x/", "next": None, "prev": None}}
 
 # Arguments a derived value cannot get right, by method and parameter. Kept deliberately
 # small: every entry is a place the census had to be told something, and a long table here

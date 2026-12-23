@@ -153,10 +153,8 @@ ENROLMENT_ROWS = [{"type": "enrollments", "id": "e1", "attributes": {"active": T
 CERT_ROWS = [{"type": "certificates", "id": "cert1", "attributes": {"status": "active"}}]
 STUDENT_ROWS = [{"type": "students", "id": "s1",
                  "attributes": {"email": "ada@example.org", "is_inactive": False}}]
-# `updated_at`, not `modified_at` - groups are one of only two v2 resources spelled
-# this way. See tests/test_groups.py.
 GROUP_ROWS = [{"type": "groups", "id": "g1", "attributes": {
-    "name": "Partners", "rule_email_domains": [], "updated_at": "2026-02-01T00:00:00Z"}}]
+    "name": "Partners", "rule_email_domains": [], "modified_at": "2026-02-01T00:00:00Z"}}]
 PUBLISHED_ROWS = [{"type": "published-courses", "id": "pc1",
                    "attributes": {"slug": "zero-trust", "live": True},
                    "relationships": {
@@ -364,3 +362,17 @@ def test_typeddicts_are_imported_from_typing_extensions():
         "TypedDict imported from `typing` - below 3.12 pydantic silently emits NO schema, "
         "so tests pass on 3.12+ and the 3.10 user sees null structured content"
     )
+
+
+@pytest.mark.anyio
+async def test_the_last_changed_date_survives_output_serialization():
+    """The output schema drops a field it does not name, so calling the function alone
+    cannot see `modified_at` go missing."""
+    app = build()
+    group = await app.call_tool("get_group", {"id": "g1"})
+    assert group.structured_content["modified_at"] == "2026-02-01T00:00:00Z"
+    groups = await app.call_tool("list_groups", {})
+    assert groups.structured_content["groups"][0]["modified_at"] == "2026-02-01T00:00:00Z"
+    await app.call_tool("add_visibility_overrides", {"id": "g1", "overrides": [{"published_course_id": "pc1"}]})
+    rows = await app.call_tool("list_visibility_overrides", {"id": "g1"})
+    assert rows.structured_content["overrides"][0]["modified_at"]

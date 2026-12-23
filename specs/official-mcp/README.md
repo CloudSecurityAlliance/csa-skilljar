@@ -62,6 +62,5 @@ items by the signup *field* id while `update_signup_field_values` keys them by t
 
 ## Refreshing
 
-Not automatable while the registry needs an interactive login. `scripts/check_upstream.py` will
-diff against `tool-names.json` when credentials permit, and report the check as **skipped** —
-never as passed — when they do not.
+Not automatable while the registry needs an interactive login. Compare by hand with
+`tool-names.json`; `scripts/check_upstream.py` reports the check as **skipped**, never as passed.

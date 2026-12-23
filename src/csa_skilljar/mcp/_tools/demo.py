@@ -181,7 +181,7 @@ def _read_steps() -> list[dict[str, Any]]:
               "The customer-facing sites courses are published to."),
         # --- v1-only content ---
         _step("list_assets", {},
-              "The files courses are built from. v2 has no assets endpoint at all.",
+              "The files courses are built from. Served by Skilljar's v1 API.",
               look_for="no download_url here - only get_asset returns one"),
         _step("get_asset", {"id": "<id from list_assets>"},
               "Now a download link appears. It IS the file: presigned, about an hour, "
@@ -254,8 +254,7 @@ def _read_steps() -> list[dict[str, Any]]:
         _step("list_visibility_overrides", {"id": "<id from list_groups>"},
               "Which courses this group can see, overriding the default."),
         _step("get_group", {"id": "<id from list_groups>"},
-              "One group. Note updated_at, not modified_at - groups are one of two "
-              "resources spelled that way."),
+              "One group. modified_at says when it last changed."),
         _step("list_signup_field_values", {"filter_student_id": "<id from find_learner>"},
               "What THAT learner typed at registration. Learner-written free text.",
               look_for="filtered to one person, never listed org-wide"),

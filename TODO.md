@@ -11,7 +11,7 @@ file plus open GitHub Issues finds everything.
 - Obtain a v2 OAuth client (id + secret) scoped for development → `WAITING-FOR-002`.
   **Blocks only the v0.0.1 release**, not development — Block 1 was built entirely
   offline against `FakeBackend`, and Block 2 can be too.
-- v2 endpoints for webhooks, paths, assets, commerce — reserved scopes, not built →
+- v2 endpoints for webhooks and commerce — reserved scopes, not built →
   `WAITING-FOR-001`. Watched by `scripts/check_upstream.py`.
 
 ## Next
@@ -40,33 +40,16 @@ file plus open GitHub Issues finds everything.
     tool at all** — `ClientProvider.__call__` raises on the missing v2 credential before the
     v1 backend is constructed. Verified still broken 2026-08-31.
 
-- **Skilljar shipped `/v2/assets/` — ADR-002's retirement trigger has fired for the first
-  time.** Live v2 has 48 paths against 44 in `specs/` (re-checked 2026-09-16; it was 46 on
-  2026-08-31); the new ones are `/v2/assets/`
-  (GET, POST, PATCH) and `/v2/assets/{id}` (GET, DELETE). Probed 2026-08-31: **403
-  `permission_denied`, not 404** — it exists and serves, and our client simply lacks the
-  scope. Skilljar now advertises `assets:read` and `assets:write`; our client holds 17
-  scopes and none of them are for assets.
-  - Block 12 built `list_assets` / `get_asset` over **v1 precisely because v2 had no assets
-    endpoint**. ADR-002 says v2 owns every capability v2 has, so they must be re-pointed;
-    ADR-004 says the tool names do not change. This is the exact scenario the
-    no-version-in-tool-names rule exists for.
-  - **Needs Kurt:** the OAuth client re-issued with `assets:read`. Credential issuance is
-    never delegated to AI (`RACI.md`).
-  - Then re-take the snapshot in `specs/` and close the drift issue.
-
-- **Three more v2 drifts found by diffing the documents, not the path lists** (2026-09-16,
-  recorded in `specs/PROVENANCE.md`). None are visible to `scripts/check_upstream.py`,
-  which compares path sets only. Fold them in when the snapshot is re-taken:
-  - `/v2/students/{id}/relationships/domain-memberships/` (+ `/{domain_id}`) — a second
-    new path family, unrelated to assets and not previously recorded anywhere here.
-  - Response media type moved from `application/json` to `application/vnd.api+json` on all
-    79 pre-existing operations. Request bodies unchanged. The live API answers an
-    `Accept: application/json` request normally, so nothing is broken today — but
-    `backend.py` asks for a media type the document no longer declares.
-  - New `FLASHCARD` content-item type and new `WEB_PACKAGE` lesson type
-    (`web_package_id`, `width_px`, `height_px`) — additive, and tool coverage for them
-    does not exist.
+- **Move assets and learning paths from v1 to v2** →
+  [#81](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/81). ADR-002 says v2 owns every
+  capability v2 has; ADR-004 says the tool names do not change. Not all of it can move: v2 has no course
+  series and no learner's path enrolments, and it lists items by **published-path** id where
+  `list_path_items` takes a path id.
+  - **Needs Kurt:** the OAuth client re-issued with `assets:read` and the paths read scope.
+    Credential issuance is never delegated to AI (`RACI.md`).
+- **New in v2 and not fully covered:** `create_lessons` can't make a `WEB_PACKAGE` lesson, no tool shows
+  that type's own fields, and nothing reads a student's domain memberships. The snapshots in `specs/` are current as of 2026-12-22
+  and [`specs/PROVENANCE.md`](specs/PROVENANCE.md) lists what changed.
 
 - **Writes to Skilljar are OFF** → `WAITING-FOR-003`. Enforced by `ReadOnlyClient` in
   `tests/integration/conftest.py`, not by convention. Needs Hannah: is there a sandbox,
