@@ -44,8 +44,9 @@ None required. `check_upstream.py` is the watcher; this entry documents what its
 
 ## Already shipped
 
-`assets` (seen 2026-08-31) and `paths` (seen by 2026-12-22) now exist in v2, so their v1 families
-can be retired: [#81](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/81). Both came
+`assets` (seen 2026-08-31) and `paths` (seen by 2026-12-22) now exist in v2, so part of
+their v1 families can be retired. v2 has no course series and no learner's path enrolments, and it lists items
+by published-path id, not path id. The work is [#81](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/81). Both came
 off the probe list on 2026-12-22, because a trigger that has fired would otherwise fire every week.
 
 ## Notes

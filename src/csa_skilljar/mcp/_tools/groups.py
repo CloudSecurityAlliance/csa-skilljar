@@ -6,7 +6,7 @@ their own `groups.*` capabilities.
 
 Three behaviours here are unusual enough that getting them wrong is silent:
 
-* The timestamp is `modified_at`. It was `updated_at` until the autumn of 2026, and reading
+* The timestamp is `modified_at`. It was `updated_at` in the document of 2026-08-26, and reading
   the old name drops the field with no error.
 * An explicitly-null `category_id` CLEARS the category. Omitting the key leaves it alone.
   "Not provided" and "provided as null" are different requests.

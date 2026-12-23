@@ -38,7 +38,7 @@ Not affiliated with or endorsed by Skilljar or Gainsight. Skilljar is a trademar
 > | **Learner progress** (v1) | `find_learner` · `list_learner_progress` · `get_learner_progress` — lesson counts, credits and re-enrolment history, which v2 does not carry. Needs `CSA_SKILLJAR_V1_API_KEY` |
 > | **Assets** (v1) | `list_assets` · `get_asset` — the files courses are built from. v2 has since gained assets; moving over is #81 |
 > | **Commerce** (v1, read-only) | `list_promo_codes` · `list_promo_code_pools` · `list_offers` · `list_training_credit_codes` · `get_purchase` — v2 has no commerce surface at all |
-> | **Learning paths** (v1) | `list_paths` · `get_path` · `list_path_items` · `list_published_paths` · `list_course_series` · `list_learner_path_enrollments` — v2 has no path surface at all |
+> | **Learning paths** (v1) | `list_paths` · `get_path` · `list_path_items` · `list_published_paths` · `list_course_series` · `list_learner_path_enrollments` — v2 has since gained paths and published paths, not series or enrolments: #81 |
 > | **Webhooks** (v1) | `list_webhooks` · `get_webhook` · `preview_event_payload` — webhook secrets are withheld; one tool covers all ten event types |
 > | **Instructor-led** (v1) | `list_ilt_sessions` · `list_vilt_session_events` · `list_vilt_registrations` · `list_ilt_instructors` |
 > | **Taxonomy** (v1) | `list_labels` · `list_tags` · `list_course_labels` · `list_group_categories` — labels are internal, tags are public |
@@ -115,12 +115,12 @@ curl -s https://api.skilljar.com/.well-known/oauth-authorization-server \
 
 At the time of writing, the scope catalogue advertises **89 scopes** while the published v2 spec
 uses **33** — areas including webhooks, tags and commerce have scopes reserved but
-no endpoints yet. When those endpoints ship, the v1 fallbacks this project provides for them
+no endpoints of their own yet. When those endpoints ship, the v1 fallbacks this project provides for them
 should be retired in favour of v2, and this note updated.
 
-Two weekly checks do this and keep one issue each up to date: `scripts/api_review.py` compares
+Two weekly checks do the first two and keep one issue each up to date: `scripts/api_review.py` compares
 the API documents with the copies in `specs/`, and `scripts/check_upstream.py` compares the scope
-catalogue and probes the reserved areas.
+catalogue and probes the reserved areas. The third needs a person to sign in, so it is done by hand.
 
 ## Installation
 

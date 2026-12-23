@@ -1,4 +1,5 @@
-"""The asset library — the files a course is made of. v1-only; v2 has no assets endpoint.
+"""The asset library — the files a course is made of. Served by v1; v2 has
+assets now too, and moving over is #81.
 
 One property dominates this module. `get_asset` returns a `download_url` that is a
 **presigned S3 link**: it works with no Skilljar credentials at all, for about an hour,
@@ -59,8 +60,7 @@ def register_asset_tools(app: MCPServer,
     def list_assets() -> AssetListOut:
         """List the organization's asset library - the files courses are built from.
 
-        v2 has no assets endpoint at all, so this is the only way to see what content
-        exists. `list_lessons` returns a `content_asset_id`; this is what resolves it.
+        The way to see what content files exist. `list_lessons` returns a `content_asset_id`; this is what resolves it.
 
         `asset_type` is PDF, FILE, VIDEO_BOTR or TEMPLATE. `sync_completion` means the
         lesson is marked complete when the learner finishes the asset rather than when

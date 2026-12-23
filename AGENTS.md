@@ -203,10 +203,10 @@ CSA_SKILLJAR_INTEGRATION=1 .venv/bin/python -m pytest tests/integration/   # rea
 - **`specs/`**: upstream OpenAPI snapshots, someone else's moving target.
   [`specs/PROVENANCE.md`](specs/PROVENANCE.md) holds each file's identity and review date. Run
   `python scripts/api_review.py check` for the current gap, which a weekly job also keeps in one
-  open issue. Re-pinning means regenerating `scopes.py`, the v1 JSON copy, `analysis/` and the
-  counts in the same change.
-- **`analysis/`**: the 66-entity reconciliation of both APIs, the live OAuth scope catalogue, and
-  a surface map. The authorization server advertises **89 scopes** while the published v2 spec
+  open issue. Re-pinning means regenerating `scopes.py`, the v1 JSON copy and the counts in the
+  same change, and refetching `analysis/live-authz-metadata.json`.
+- **`analysis/`**: the live OAuth scope catalogue, plus the 66-entity reconciliation of both APIs and a
+  surface map, **both as of 2026-08-26** and not refreshed since: they predate assets and paths in v2. The authorization server advertises **89 scopes** while the published v2 spec
   uses **33**; the rest are Skilljar's roadmap (`WAITING-FOR-001`). `scripts/check_docs.py`
   asserts these three numbers.
 - **`docs-html/`**: the rendered vendor pages, kept for provenance only.

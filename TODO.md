@@ -11,7 +11,7 @@ file plus open GitHub Issues finds everything.
 - Obtain a v2 OAuth client (id + secret) scoped for development → `WAITING-FOR-002`.
   **Blocks only the v0.0.1 release**, not development — Block 1 was built entirely
   offline against `FakeBackend`, and Block 2 can be too.
-- v2 endpoints for webhooks, paths, assets, commerce — reserved scopes, not built →
+- v2 endpoints for webhooks and commerce — reserved scopes, not built →
   `WAITING-FOR-001`. Watched by `scripts/check_upstream.py`.
 
 ## Next
@@ -42,14 +42,14 @@ file plus open GitHub Issues finds everything.
 
 - **Move assets and learning paths from v1 to v2** →
   [#81](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/81). ADR-002 says v2 owns every
-  capability v2 has, and v2 now has both; ADR-004 says the tool names do not change.
+  capability v2 has; ADR-004 says the tool names do not change. Not all of it can move: v2 has no course
+  series and no learner's path enrolments, and it lists items by **published-path** id where
+  `list_path_items` takes a path id.
   - **Needs Kurt:** the OAuth client re-issued with `assets:read` and the paths read scope.
     Credential issuance is never delegated to AI (`RACI.md`).
-- **New in v2 and not covered by a tool:** the `FLASHCARD` content item, the `WEB_PACKAGE` lesson
-  type, and a student's domain memberships. The snapshots in `specs/` are current as of 2026-12-22
+- **New in v2 and not fully covered:** `create_lessons` can't make a `WEB_PACKAGE` lesson, no tool shows
+  that type's own fields, and nothing reads a student's domain memberships. The snapshots in `specs/` are current as of 2026-12-22
   and [`specs/PROVENANCE.md`](specs/PROVENANCE.md) lists what changed.
-- **Response media type.** The v2 document declares `application/vnd.api+json`; `backend.py` still
-  asks for `application/json`. The live API answered that normally on 2026-09-16.
 
 - **Writes to Skilljar are OFF** → `WAITING-FOR-003`. Enforced by `ReadOnlyClient` in
   `tests/integration/conftest.py`, not by convention. Needs Hannah: is there a sandbox,

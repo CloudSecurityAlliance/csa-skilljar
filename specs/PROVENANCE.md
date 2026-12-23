@@ -13,8 +13,9 @@ python scripts/api_review.py update --reviewed CODE    # check prints this line
 ```
 
 Re-pinning is one change with everything derived from the documents: `skilljar-v1-openapi.json`,
-`scripts/gen_scopes.py`, `analysis/live-authz-metadata.json` and the counts `scripts/check_docs.py`
-checks.
+`src/csa_skilljar/scopes.py` (run `scripts/gen_scopes.py`) and the counts `scripts/check_docs.py`
+checks. Refetch `analysis/live-authz-metadata.json` at the same time, from
+`https://api.skilljar.com/.well-known/oauth-authorization-server`.
 
 Skilljar publishes the v1 document as OpenAPI 3.0.3 YAML and the v2 document as OpenAPI
 3.1.0 JSON. Both are served from the same host the API itself runs on, and both are
@@ -48,8 +49,9 @@ b617bc1abf8e4144e95ff06014ac5e8ac7c638f36ece5311cadccc84925a3a5c  skilljar-v1-op
   v1 still (#81).
 - `POST /v2/students/{id}/anonymize/` documents `X-Confirm-Destructive` as required. We already
   send it.
-- Every response is declared as `application/vnd.api+json`, where it was `application/json`. The API
-  still answers a request that asks for `application/json`.
+- Resource responses are declared as `application/vnd.api+json`, where they were `application/json`, and
+  119 operations document a 406 for a caller whose `Accept` rules it out. We now ask for both. Sign-in and
+  registration responses are still `application/json`.
 
 ### Seen on 2026-09-16, before the re-pin
 
@@ -99,7 +101,7 @@ b4f9d2d6b83fbcd30371f91f8b173d5280ae8ad51907d124fcce0d2e5a6be289  official-mcp/r
 ## Current pins
 
 <!-- api-review: generated, do not edit -->
-| File | Version | Operations | Schemas | Reviewed | Source |
+| File | Version | Operations | Schemas | Reviewed (UTC) | Source |
 |---|---|---:|---:|---|---|
 | `skilljar-v1-openapi.yml` | 1.0.0 | 340 | 420 | 2026-12-23 | https://api.skilljar.com/docs/schema.yml |
 | `skilljar-v2-openapi.json` | 2.0.0 | 122 | 373 | 2026-12-23 | https://api.skilljar.com/v2/openapi.json |

@@ -43,8 +43,8 @@ def tools():
 # --- trap 1: the timestamp field name ------------------------------------------------
 
 def test_groups_expose_modified_at(tools):
-    """v2 spelled the group timestamp `updated_at` until the autumn of 2026, then moved it
-    to `modified_at` like every other resource. Reading the old name drops the field with
+    """v2 spelled the group timestamp `updated_at` in the document of 2026-08-26 and
+    `modified_at` in the one of 2026-12-22. Reading the old name drops the field with
     no error at all - the group simply looks as though it has never been touched."""
     group = tools["get_group"](id="g1")
     assert group["modified_at"] == "2026-02-01T00:00:00Z"

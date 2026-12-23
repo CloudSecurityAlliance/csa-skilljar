@@ -55,11 +55,12 @@ class Unreachable(Exception):
 # Scope areas advertised by the authorization server that had no endpoint on 2026-08-26.
 # Each is a v1 family this project currently carries; a 401 here is the signal to plan
 # its retirement. See WAITING-FOR-001. An area comes off this list once it ships and an issue
-# tracks the move: `assets` and `paths` did (#81).
+# tracks the move: `assets` and `paths` did (#81). `audit` did too, as
+# /v2/audit-events/, and has no v1 family here.
 RESERVED_AREAS = [
     "webhooks", "labels", "tags", "themes", "content-items",
     "instructors", "course-families", "catalog-pages", "plans", "email-templates",
-    "language-packs", "admin-users", "roles", "audit", "promo-codes",
+    "language-packs", "admin-users", "roles", "path-enrollments", "promo-codes",
     "training-credits", "licensing", "offers", "orders", "access-codes",
     "vilt-sessions", "scheduled-reports", "data-export", "workflows", "syndication",
     "announcements", "action-items", "organization", "integrations",

@@ -181,7 +181,7 @@ def _read_steps() -> list[dict[str, Any]]:
               "The customer-facing sites courses are published to."),
         # --- v1-only content ---
         _step("list_assets", {},
-              "The files courses are built from. v2 has no assets endpoint at all.",
+              "The files courses are built from. Served by Skilljar's v1 API.",
               look_for="no download_url here - only get_asset returns one"),
         _step("get_asset", {"id": "<id from list_assets>"},
               "Now a download link appears. It IS the file: presigned, about an hour, "

@@ -20,11 +20,13 @@ All notable changes to this project are documented here. Format follows
   `deactivate_oauth_client`; the result now names the deleted id.
 - **Groups and visibility overrides show when they last changed again** (#122). Skilljar renamed that date to
   `modified_at` in its API, so ours came back empty. The tools now return it as `modified_at` too.
+- **Requests now accept the media type Skilljar documents** (#122), `application/vnd.api+json`. Its API documents a
+  406 for callers that rule it out, and we only asked for `application/json`.
 
 ### Added
 - **A weekly check of Skilljar's published API documents** (#122): `scripts/api_review.py` and
-  `.github/workflows/api-review.yml` compare `specs/` with the live documents and keep one issue open while they
-  differ. It replaces the check that opened a new issue every week.
+  `.github/workflows/api-review.yml` compare `specs/` with the live documents and keep one issue open while
+  there is something to review. It replaces the check that opened a new issue every week.
 - **`package-cleanup` profile** for a one-off Skilljar test-package cleanup run. It grants
   exactly four capabilities: `publishing.read`, `publishing.write`, `webpackages.read` and
   `webpackages.delete`. The run uses `get_published_course`, `unpublish_published_course`,

@@ -19,8 +19,8 @@ tools are a close mechanical mapping of v2's 82 operations — 57 of them are pl
 tools.
 
 The v1 API remains far larger (340 operations against v2's 122) and holds capabilities v2 does not
-have: webhooks, learner progress, learning paths, asset upload, instructor-led training, and the
-commerce stack. None of it is reachable from any MCP client today.
+have: webhooks, learner progress, instructor-led training, and the commerce stack. (Learning paths and assets
+were on this list until v2 gained them in late 2026.) None of it was reachable from any MCP client when this was written.
 
 This project closes that gap without asking anyone to choose. Its four differentiators:
 
@@ -314,14 +314,15 @@ Deriving it tests the table against itself and passes no matter what it says.
 
 ## 9. Upstream drift detection
 
-`scripts/check_upstream.py` compares live upstream against the snapshots in `specs/` and reports:
+Two scripts, each run weekly in CI, each keeping one issue open while it has something to report:
 
-1. v2 operation count and path set, from `https://api.skilljar.com/v2/openapi.json`
-2. the advertised scope catalog, from the authorization-server metadata
-3. the official MCP server's tool registry, when credentials are present
+1. `scripts/api_review.py` compares both API documents with the snapshots in `specs/`.
+2. `scripts/check_upstream.py` checks what no document says: the advertised scope catalog, the reserved areas, and
+   the sign-in grant.
 
-It runs weekly in CI and opens an issue on drift. This is a **script, not reference prose**,
-because it is deterministic and prose about a moving target is wrong by default.
+The official MCP server's tool registry needs a person to sign in, so it is compared by hand. These are
+**scripts, not reference prose**,
+because they are deterministic and prose about a moving target is wrong by default.
 
 ---
 
@@ -425,4 +426,4 @@ suspicion and re-probe.
 | Scope catalog | 89 advertised; 33 used by the published spec |
 | Roadmap areas | 29 scope areas with no endpoints (31 until paths and assets shipped) — all return `404` against a `401`/`404` control |
 | Question banks | Full CRUD in **both** APIs; v1 cannot add a question to a bank or bind a bank to a quiz |
-| v2 timestamps | `created_at`/`modified_at` everywhere. Until late 2026 groups and visibility overrides said `updated_at` |
+| v2 timestamps | `modified_at` wherever a last-changed date exists. In the 2026-08-26 document groups and visibility overrides said `updated_at` |

@@ -166,12 +166,13 @@ assumption breaks group sync silently.
 group-adjacent.
 
 **Update, 2026-12-22:** no exceptions left. Skilljar renamed the field to `modified_at` on both,
-so every v2 object now spells it the same way
+so no v2 object says `updated_at` any more
 ([#122](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/122)).
 
 **Done when:** membership add/remove works; the timestamp inconsistency is handled and has a
 regression test naming it. — **all met**, and mutation-verified: renaming the key to
-`modified_at` fails `test_groups_expose_updated_at_not_modified_at`.
+`modified_at` failed `test_groups_expose_updated_at_not_modified_at` (now
+`test_groups_expose_modified_at`, the other way round).
 **Ships:** ~~v0.6.0~~ — folded into **v0.8.0**, the single first release.
 
 ### Block 8 — Publishing & catalog · Done · 12 tools

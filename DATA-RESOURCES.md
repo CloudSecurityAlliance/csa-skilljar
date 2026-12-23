@@ -43,7 +43,7 @@ Skilljar v1/v2  ──HTTPS──▶  csa-skilljar (in memory only)  ──stdio
 - **What it is** — a 66-entity reconciliation of both APIs, plus the live OAuth scope catalogue.
 - **Classification** — `public`. Derived entirely from public documents.
 - **PII / GDPR** — no.
-- **Deletion model** — `explicit`. Regenerated when the snapshots change.
+- **Deletion model** — `explicit`. As of 2026-08-26; not refreshed at the 2026-12-22 re-pin.
 - **Enrichment** — entity mapping and field-level diffing across the two API generations; the
   interesting part, and the reason it is checked in rather than recomputed.
 - **Destinations** — the repository (`public`).

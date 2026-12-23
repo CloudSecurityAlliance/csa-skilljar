@@ -5,6 +5,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: upstream-probe      # two runs at once could each open an issue
 jobs:
   drift:
     name: scopes, reserved areas and sign-in are as recorded
