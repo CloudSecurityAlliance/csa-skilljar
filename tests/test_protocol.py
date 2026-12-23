@@ -153,10 +153,8 @@ ENROLMENT_ROWS = [{"type": "enrollments", "id": "e1", "attributes": {"active": T
 CERT_ROWS = [{"type": "certificates", "id": "cert1", "attributes": {"status": "active"}}]
 STUDENT_ROWS = [{"type": "students", "id": "s1",
                  "attributes": {"email": "ada@example.org", "is_inactive": False}}]
-# `updated_at`, not `modified_at` - groups are one of only two v2 resources spelled
-# this way. See tests/test_groups.py.
 GROUP_ROWS = [{"type": "groups", "id": "g1", "attributes": {
-    "name": "Partners", "rule_email_domains": [], "updated_at": "2026-02-01T00:00:00Z"}}]
+    "name": "Partners", "rule_email_domains": [], "modified_at": "2026-02-01T00:00:00Z"}}]
 PUBLISHED_ROWS = [{"type": "published-courses", "id": "pc1",
                    "attributes": {"slug": "zero-trust", "live": True},
                    "relationships": {

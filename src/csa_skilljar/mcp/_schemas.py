@@ -324,10 +324,7 @@ class GroupOut(TypedDict):
     send_course_enrollment_email: NotRequired[bool | None]
     category_id: NotRequired[str | None]
     created_at: NotRequired[str]
-    # `updated_at`, NOT `modified_at`. Groups and visibility overrides are the only two
-    # v2 resources that spell it this way; the other twelve use modified_at. Renaming
-    # this to match the majority makes the field vanish from output with no error.
-    updated_at: NotRequired[str]
+    modified_at: NotRequired[str]
 
 
 class GroupListOut(TypedDict):
@@ -414,9 +411,7 @@ class VisibilityOverrideOut(TypedDict):
     published_course_id: NotRequired[str]
     is_visible: NotRequired[bool]
     created_at: NotRequired[str]
-    # `updated_at`, NOT `modified_at`. Visibility overrides and groups are the only two
-    # v2 resources spelled this way. See tests/test_groups.py.
-    updated_at: NotRequired[str]
+    modified_at: NotRequired[str]
 
 
 class VisibilityOverrideListOut(TypedDict):

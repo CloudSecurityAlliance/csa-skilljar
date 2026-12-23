@@ -54,7 +54,7 @@ def backend():
                    "attributes": {"email": f"s{i}@example.org"}} for i in range(N)],
         groups=[{"type": "groups", "id": f"g{i}",
                  "attributes": {"name": f"G{i}", "rule_email_domains": [],
-                                "updated_at": "2026-01-01T00:00:00Z"}} for i in range(N)],
+                                "modified_at": "2026-01-01T00:00:00Z"}} for i in range(N)],
         signup_field_values=[{"type": "signup-field-values", "id": f"v{i}",
                               "attributes": {"label": "Job", "value": f"v{i}"},
                               "relationships": {

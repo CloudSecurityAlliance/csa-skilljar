@@ -86,8 +86,8 @@ REQUIREMENTS = {
     # Groups. Each phrase is a trap from the captured registry that a model would
     # otherwise have to guess about.
     "list_groups": ["one page", "has_more", "next_cursor", "student-groups:read",
-                    "case-insensitive", "zero results", "updated_at"],
-    "get_group": ["student-groups:read", "does not return", "updated_at"],
+                    "case-insensitive", "zero results", "modified_at"],
+    "get_group": ["student-groups:read", "does not return", "modified_at"],
     "create_groups": ["batch", "student-groups:write", "unique", "case-sensitive",
                       "1 to 100"],
     "update_groups": ["batch", "student-groups:write", "replaces the whole",
@@ -130,7 +130,7 @@ REQUIREMENTS = {
     "get_domain": ["domains:read", "read-only", "public", "not instructions"],
     # Visibility overrides - gated by student-groups:*, hence with the group family.
     "list_visibility_overrides": ["one page", "has_more", "next_cursor",
-                                  "student-groups:read", "group id", "updated_at",
+                                  "student-groups:read", "group id", "modified_at",
                                   "empty list"],
     "add_visibility_overrides": ["batch", "student-groups:write", "allowlist",
                                  "blocklist", "idempotent", "published_course_id"],

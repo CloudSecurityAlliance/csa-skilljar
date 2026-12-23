@@ -36,7 +36,7 @@ Not affiliated with or endorsed by Skilljar or Gainsight. Skilljar is a trademar
 > | **Publishing (public-facing)** | `unpublish_published_course` · `republish_published_course` · `delete_published_course` — gated on `publishing.write`, which `authoring` does not grant |
 > | **Web packages (destructive)** | `delete_web_package` — refused while a live lesson uses the package |
 > | **Learner progress** (v1) | `find_learner` · `list_learner_progress` · `get_learner_progress` — lesson counts, credits and re-enrolment history, which v2 does not carry. Needs `CSA_SKILLJAR_V1_API_KEY` |
-> | **Assets** (v1) | `list_assets` · `get_asset` — the files courses are built from. v2 has no assets endpoint at all |
+> | **Assets** (v1) | `list_assets` · `get_asset` — the files courses are built from. v2 has since gained assets; moving over is #81 |
 > | **Commerce** (v1, read-only) | `list_promo_codes` · `list_promo_code_pools` · `list_offers` · `list_training_credit_codes` · `get_purchase` — v2 has no commerce surface at all |
 > | **Learning paths** (v1) | `list_paths` · `get_path` · `list_path_items` · `list_published_paths` · `list_course_series` · `list_learner_path_enrollments` — v2 has no path surface at all |
 > | **Webhooks** (v1) | `list_webhooks` · `get_webhook` · `preview_event_payload` — webhook secrets are withheld; one tool covers all ten event types |
@@ -62,14 +62,17 @@ Try that first. For most people it is the whole answer.
 
 ## …but if you need more
 
-Some things are not in the v2 API yet, so no v2 client can reach them. The v1 API is considerably
-larger — 340 operations against v2's 82 — and today it is the only way to get at:
+Some things are not in the v2 API yet, so no v2 client can reach them. The v1 API is still
+larger — 340 operations against v2's 122 — and today it is the only way to get at:
 
 - **per-lesson learner progress** — v2 reports course-level completion only
 - **webhooks** — v2 has no event notifications at all
-- **asset upload** — v2 has no file upload
-- **learning paths**, **instructor-led training**, and the **commerce stack**
+- **instructor-led training**, and the **commerce stack**
   (offers, promo codes, purchases, training credits)
+
+Skilljar has since added **assets** and **learning paths** to v2. This server still reads both
+through v1; moving them over is
+[#81](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/81).
 
 `csa-skilljar` exists for that gap. It reproduces the official tool surface exactly — same tool
 names, same argument names — and then adds the v1-only capabilities alongside them, so you do not
@@ -79,7 +82,7 @@ It also runs locally over stdio, which some organisations need: your API credent
 own machine.
 
 **We expect this project to shrink over time, and that is the intended outcome.** Skilljar has
-publicly reserved OAuth scopes for webhooks, paths, assets, tags and commerce. As those endpoints
+publicly reserved OAuth scopes for webhooks, tags and commerce. As those endpoints
 ship, the corresponding v1 support here gets retired in favour of v2 — the tool names stay the
 same and callers notice nothing.
 
@@ -110,13 +113,14 @@ curl -s https://api.skilljar.com/.well-known/oauth-authorization-server \
 #    Connect it, then run /mcp in Claude Code.
 ```
 
-At the time of writing, the scope catalogue advertises **88 scopes** while the published v2 spec
-uses **28** — areas including webhooks, paths, assets, tags and commerce have scopes reserved but
+At the time of writing, the scope catalogue advertises **89 scopes** while the published v2 spec
+uses **33** — areas including webhooks, tags and commerce have scopes reserved but
 no endpoints yet. When those endpoints ship, the v1 fallbacks this project provides for them
 should be retired in favour of v2, and this note updated.
 
-`scripts/check_upstream.py` will automate all three and report drift against the snapshots in
-`specs/`. Until then, run the commands above.
+Two weekly checks do this and keep one issue each up to date: `scripts/api_review.py` compares
+the API documents with the copies in `specs/`, and `scripts/check_upstream.py` compares the scope
+catalogue and probes the reserved areas.
 
 ## Installation
 

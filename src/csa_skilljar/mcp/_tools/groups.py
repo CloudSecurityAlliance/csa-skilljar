@@ -6,8 +6,8 @@ their own `groups.*` capabilities.
 
 Three behaviours here are unusual enough that getting them wrong is silent:
 
-* `updated_at`, not `modified_at`. Groups are one of only two v2 resources spelled this
-  way; the other twelve use `modified_at`.
+* The timestamp is `modified_at`. It was `updated_at` until the autumn of 2026, and reading
+  the old name drops the field with no error.
 * An explicitly-null `category_id` CLEARS the category. Omitting the key leaves it alone.
   "Not provided" and "provided as null" are different requests.
 * `rule_email_domains` REPLACES the stored array rather than merging into it.
@@ -31,10 +31,8 @@ from .._schemas import (
 )
 from ._base import DESTRUCTIVE, IDEMPOTENT_WRITE, READ, WRITE, translate_errors
 
-# `updated_at` is deliberate. See the module docstring; a "correction" to modified_at
-# drops the field from every response with no error anywhere.
 _GROUP_KEYS = ("name", "rule_email_domains", "send_course_enrollment_email",
-               "category_id", "created_at", "updated_at")
+               "category_id", "created_at", "modified_at")
 _CREATE_FIELDS = frozenset({"name", "category_id", "rule_email_domains",
                             "send_course_enrollment_email"})
 _UPDATE_FIELDS = _CREATE_FIELDS
@@ -45,9 +43,7 @@ _NOTE = ("Results are one page. When has_more is true, call again with next_curs
          "are extensions here.")
 _BATCH_NOTE = ("Rows are processed independently. A non-empty `failed` means some rows "
                "did not land - report that rather than reporting success.")
-# `updated_at`, not `modified_at` - the same spelling as GroupAttributes, and the only
-# other v2 resource that does it. See tests/test_groups.py.
-_OVERRIDE_KEYS = ("published_course_id", "is_visible", "created_at", "updated_at")
+_OVERRIDE_KEYS = ("published_course_id", "is_visible", "created_at", "modified_at")
 _COEXIST_NOTE = ("The unique key includes is_visible, so an allow row and a block row "
                  "for the SAME course can both exist. Skilljar's guidance is to pick "
                  "one; if both are present the behaviour is not defined here.")
@@ -150,8 +146,7 @@ def register_group_tools(app: MCPServer,
         cross-organization id returns zero results rather than an error, so an empty
         list here does not prove the category does not exist.
 
-        Each group carries `updated_at` - most other Skilljar objects call this field
-        `modified_at`.
+        Each group carries `modified_at`, when it was last changed.
 
         Requires the `student-groups:read` OAuth scope.
         """
@@ -175,7 +170,7 @@ def register_group_tools(app: MCPServer,
         memberships back, only `add_group_memberships` and `remove_group_memberships`
         that change them.
 
-        The last-changed timestamp is `updated_at`, not `modified_at`.
+        The last-changed timestamp is `modified_at`.
 
         Requires the `student-groups:read` OAuth scope.
         """
@@ -347,7 +342,7 @@ def register_group_tools(app: MCPServer,
         An unknown group is a not-found error, which is a different answer from an
         empty list. An empty list means the group exists and has no overrides.
 
-        Rows carry `updated_at`, not `modified_at`.
+        Rows carry `modified_at`.
 
         Requires the `student-groups:read` OAuth scope.
         """

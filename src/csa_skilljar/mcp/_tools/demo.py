@@ -254,8 +254,7 @@ def _read_steps() -> list[dict[str, Any]]:
         _step("list_visibility_overrides", {"id": "<id from list_groups>"},
               "Which courses this group can see, overriding the default."),
         _step("get_group", {"id": "<id from list_groups>"},
-              "One group. Note updated_at, not modified_at - groups are one of two "
-              "resources spelled that way."),
+              "One group. modified_at says when it last changed."),
         _step("list_signup_field_values", {"filter_student_id": "<id from find_learner>"},
               "What THAT learner typed at registration. Learner-written free text.",
               look_for="filtered to one person, never listed org-wide"),

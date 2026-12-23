@@ -2,17 +2,18 @@
 """Detect drift between live Skilljar and the snapshots in `specs/`.
 
 This project's whole premise has a shelf life. Skilljar has publicly reserved OAuth
-scopes for webhooks, paths, assets, tags and commerce - the capabilities this project
+scopes for webhooks, tags and commerce - the capabilities this project
 exists to reach - so every gap it fills is on someone else's roadmap. Noticing when one
 closes is what makes retirement evidence-driven rather than something somebody
 remembers to check.
 
-Four checks, cheapest first:
+The API documents themselves are compared by `scripts/api_review.py`, which sees operations,
+fields and types as well as paths. This script checks what no document says:
 
-1. v2 surface        - paths and operations vs specs/skilljar-v2-openapi.json
-2. scope catalogue   - advertised scopes vs analysis/live-authz-metadata.json
-3. reserved areas    - 401-vs-404 per undocumented scope area (the WAITING-FOR-001 trigger)
-4. official registry - the ADR-006 parity baseline, only with credentials
+1. scope catalogue    - advertised scopes vs analysis/live-authz-metadata.json
+2. reserved areas     - 401-vs-404 per undocumented scope area (the WAITING-FOR-001 trigger)
+3. client_credentials - the sign-in grant this server depends on (ADR-003)
+4. official registry  - the ADR-006 parity baseline, only with credentials
 
 Run:  .venv/bin/python scripts/check_upstream.py
 Exit: 0 no drift · 1 drift detected · 2 could not reach Skilljar
@@ -53,9 +54,10 @@ class Unreachable(Exception):
 
 # Scope areas advertised by the authorization server that had no endpoint on 2026-08-26.
 # Each is a v1 family this project currently carries; a 401 here is the signal to plan
-# its retirement. See WAITING-FOR-001.
+# its retirement. See WAITING-FOR-001. An area comes off this list once it ships and an issue
+# tracks the move: `assets` and `paths` did (#81).
 RESERVED_AREAS = [
-    "webhooks", "paths", "assets", "labels", "tags", "themes", "content-items",
+    "webhooks", "labels", "tags", "themes", "content-items",
     "instructors", "course-families", "catalog-pages", "plans", "email-templates",
     "language-packs", "admin-users", "roles", "audit", "promo-codes",
     "training-credits", "licensing", "offers", "orders", "access-codes",
@@ -82,21 +84,6 @@ def _get(url: str) -> tuple[int, bytes]:
             if attempt < RETRIES - 1:
                 time.sleep(BACKOFF_SECONDS * (attempt + 1))
     raise Unreachable(f"could not reach {url} after {RETRIES} attempts: {last}")
-
-
-def check_v2_surface(drift: list[str]) -> None:
-    snapshot = json.loads((ROOT / "specs" / "skilljar-v2-openapi.json").read_text(encoding="utf-8"))
-    status, body = _get(f"{BASE}/v2/openapi.json")
-    if status != 200:
-        drift.append(f"v2 spec fetch returned HTTP {status}")
-        return
-    live = json.loads(body)
-    old, new = set(snapshot["paths"]), set(live["paths"])
-    print(f"  v2 surface: {len(new)} paths live, {len(old)} in snapshot")
-    for p in sorted(new - old):
-        drift.append(f"NEW v2 path: {p}")
-    for p in sorted(old - new):
-        drift.append(f"REMOVED v2 path: {p}")
 
 
 def check_scope_catalogue(drift: list[str]) -> None:
@@ -195,10 +182,9 @@ def check_official_registry(drift: list[str]) -> bool:
 
 
 def main() -> int:
-    print("checking Skilljar upstream against the snapshots in specs/\n")
+    print("checking what Skilljar's API documents do not say\n")
     drift: list[str] = []
     try:
-        check_v2_surface(drift)
         check_scope_catalogue(drift)
         check_reserved_areas(drift)
         check_client_credentials_grant(drift)
@@ -207,7 +193,7 @@ def main() -> int:
         # NOT drift. Exit 2 so the caller can tell an outage from a finding.
         print(f"\nUNREACHABLE: {e}", file=sys.stderr)
         print("This is an infrastructure problem, not a finding about Skilljar's API. "
-              "Nothing about the snapshots in specs/ has been established either way.",
+              "Nothing has been established either way.",
               file=sys.stderr)
         return EXIT_UNREACHABLE
 
@@ -222,10 +208,10 @@ def main() -> int:
         print(f"DRIFT DETECTED ({len(drift)} findings):", file=sys.stderr)
         for d in drift:
             print(f"  - {d}", file=sys.stderr)
-        print("\nRefresh specs/ and analysis/, regenerate scopes.py, and update the "
-              "coverage map.", file=sys.stderr)
+        print("\nRefresh analysis/live-authz-metadata.json and the counts taken from it, and "
+              "for a shipped area open an issue to retire its v1 family.", file=sys.stderr)
         return EXIT_DRIFT
-    print("no drift: live Skilljar matches the snapshots in specs/")
+    print("no drift: scopes, reserved areas and sign-in are as recorded")
     return EXIT_OK
 
 

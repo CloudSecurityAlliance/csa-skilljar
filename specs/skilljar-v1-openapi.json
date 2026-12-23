@@ -19063,7 +19063,7 @@
               }
             ],
             "default": "GLOBAL",
-            "description": "Behavior of search bar for classic pages. The federated and no-search options require federated search to be enabled for the domain.\n\n* `GLOBAL` - Global: Search spans all visible catalog pages\n* `LOCAL` - Local: Search is limited to the current page / container\n* `FEDERATED` - Federated search\n* `NONE` - No search"
+            "description": "Behavior of search bar for classic pages. The federated option requires federated search to be enabled for the domain.\n\n* `GLOBAL` - Global: Search spans all visible catalog pages\n* `LOCAL` - Local: Search is limited to the current page / container\n* `FEDERATED` - Federated search\n* `NONE` - No search"
           },
           "item_layout": {
             "allOf": [
@@ -19152,7 +19152,7 @@
               }
             ],
             "default": "GLOBAL",
-            "description": "Behavior of search bar for classic pages. The federated and no-search options require federated search to be enabled for the domain.\n\n* `GLOBAL` - Global: Search spans all visible catalog pages\n* `LOCAL` - Local: Search is limited to the current page / container\n* `FEDERATED` - Federated search\n* `NONE` - No search"
+            "description": "Behavior of search bar for classic pages. The federated option requires federated search to be enabled for the domain.\n\n* `GLOBAL` - Global: Search spans all visible catalog pages\n* `LOCAL` - Local: Search is limited to the current page / container\n* `FEDERATED` - Federated search\n* `NONE` - No search"
           },
           "item_layout": {
             "allOf": [
@@ -19240,7 +19240,7 @@
               }
             ],
             "default": "GLOBAL",
-            "description": "Behavior of search bar for classic pages. The federated and no-search options require federated search to be enabled for the domain.\n\n* `GLOBAL` - Global: Search spans all visible catalog pages\n* `LOCAL` - Local: Search is limited to the current page / container\n* `FEDERATED` - Federated search\n* `NONE` - No search"
+            "description": "Behavior of search bar for classic pages. The federated option requires federated search to be enabled for the domain.\n\n* `GLOBAL` - Global: Search spans all visible catalog pages\n* `LOCAL` - Local: Search is limited to the current page / container\n* `FEDERATED` - Federated search\n* `NONE` - No search"
           },
           "item_layout": {
             "allOf": [
@@ -19354,7 +19354,7 @@
               }
             ],
             "default": "GLOBAL",
-            "description": "Behavior of search bar for classic pages. The federated and no-search options require federated search to be enabled for the domain.\n\n* `GLOBAL` - Global: Search spans all visible catalog pages\n* `LOCAL` - Local: Search is limited to the current page / container\n* `FEDERATED` - Federated search\n* `NONE` - No search"
+            "description": "Behavior of search bar for classic pages. The federated option requires federated search to be enabled for the domain.\n\n* `GLOBAL` - Global: Search spans all visible catalog pages\n* `LOCAL` - Local: Search is limited to the current page / container\n* `FEDERATED` - Federated search\n* `NONE` - No search"
           },
           "item_layout": {
             "allOf": [
@@ -25252,7 +25252,7 @@
               }
             ],
             "default": "GLOBAL",
-            "description": "Behavior of search bar for classic pages. The federated and no-search options require federated search to be enabled for the domain.\n\n* `GLOBAL` - Global: Search spans all visible catalog pages\n* `LOCAL` - Local: Search is limited to the current page / container\n* `FEDERATED` - Federated search\n* `NONE` - No search"
+            "description": "Behavior of search bar for classic pages. The federated option requires federated search to be enabled for the domain.\n\n* `GLOBAL` - Global: Search spans all visible catalog pages\n* `LOCAL` - Local: Search is limited to the current page / container\n* `FEDERATED` - Federated search\n* `NONE` - No search"
           },
           "item_layout": {
             "allOf": [

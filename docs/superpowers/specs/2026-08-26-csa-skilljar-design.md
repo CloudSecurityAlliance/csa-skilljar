@@ -18,7 +18,7 @@ tools are a close mechanical mapping of v2's 82 operations — 57 of them are pl
 `list_`/`get_`/`create_`/`update_`/`delete_` CRUD, and there are no composite or task-shaped
 tools.
 
-The v1 API remains far larger (340 operations against v2's 82) and holds capabilities v2 does not
+The v1 API remains far larger (340 operations against v2's 122) and holds capabilities v2 does not
 have: webhooks, learner progress, learning paths, asset upload, instructor-led training, and the
 commerce stack. None of it is reachable from any MCP client today.
 
@@ -32,8 +32,8 @@ This project closes that gap without asking anyone to choose. Its four different
 
 ### 1.1 The shelf life is real, and deliberate
 
-`api.skilljar.com/.well-known/oauth-authorization-server` advertises **88 OAuth scopes** while the
-published v2 spec uses **28**. Probing all 31 undocumented scope areas returns `404` against a
+`api.skilljar.com/.well-known/oauth-authorization-server` advertises **89 OAuth scopes** while the
+published v2 spec uses **33**. Probing the 29 undocumented scope areas returns `404` against a
 control that correctly separates `401` (exists, needs auth) from `404` (not built) — so the
 scopes are a published roadmap, and every gap this project fills is on it.
 
@@ -414,7 +414,7 @@ suspicion and re-probe.
 | Fact | Evidence |
 |---|---|
 | v1 spec | `https://api.skilljar.com/docs/schema.yml` — OpenAPI 3.0.3, 160 paths / 340 ops |
-| v2 spec | `https://api.skilljar.com/v2/openapi.json` — OpenAPI 3.1.0, 44 paths / 82 ops |
+| v2 spec | `https://api.skilljar.com/v2/openapi.json` — OpenAPI 3.1.0, 60 paths / 122 ops |
 | v2 docs URL | `https://api.skilljar.com/v2/docs` — **no trailing slash**; `/v2/docs/` 404s |
 | Official MCP | `https://mcp.skilljar.com/mcp`, 73 tools, OAuth-gated |
 | MCP grants | `authorization_code`, `refresh_token` only — **no** `client_credentials` |
@@ -422,7 +422,7 @@ suspicion and re-probe.
 | API grants, advertised | The API's **own** discovery document lists only `authorization_code`, `refresh_token`. It does **not** advertise `client_credentials`, which it nonetheless accepts. Re-verified 2026-08-30. |
 | Access token | A **JWT**, claims `aud client_id exp iat iss jti organization_id scopes`. The token *response* carries no `scope`/`scopes` field at all — granted scopes live only inside the JWT, which is why `granted_scopes()` decodes it |
 | Token lifetime | **900 seconds.** A `refresh_token` is returned, but `client_credentials` can simply re-grant, so nothing is cached to disk |
-| Scope catalog | 88 advertised; 28 used by the published spec |
-| Roadmap areas | 31 scope areas with no endpoints — all return `404` against a `401`/`404` control |
+| Scope catalog | 89 advertised; 33 used by the published spec |
+| Roadmap areas | 29 scope areas with no endpoints (31 until paths and assets shipped) — all return `404` against a `401`/`404` control |
 | Question banks | Full CRUD in **both** APIs; v1 cannot add a question to a bank or bind a bank to a quiz |
-| v2 timestamps | `created_at`/`modified_at` everywhere **except** `GroupAttributes`, which uses `updated_at` |
+| v2 timestamps | `created_at`/`modified_at` everywhere. Until late 2026 groups and visibility overrides said `updated_at` |

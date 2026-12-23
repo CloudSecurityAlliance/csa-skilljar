@@ -165,6 +165,10 @@ assumption breaks group sync silently.
 `VisibilityOverrideAttributes`. The second belongs to Block 8. Both exceptions are
 group-adjacent.
 
+**Update, 2026-12-22:** no exceptions left. Skilljar renamed the field to `modified_at` on both,
+so every v2 object now spells it the same way
+([#122](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/122)).
+
 **Done when:** membership add/remove works; the timestamp inconsistency is handled and has a
 regression test naming it. — **all met**, and mutation-verified: renaming the key to
 `modified_at` fails `test_groups_expose_updated_at_not_modified_at`.
@@ -179,8 +183,8 @@ regression test naming it. — **all met**, and mutation-verified: renaming the 
 
 Note the inversion: v1 hangs visibility off the content object, v2 hangs it off the group.
 
-`VisibilityOverrideAttributes` uses `updated_at`, not `modified_at` — see the Block 7
-correction above.
+`VisibilityOverrideAttributes` used `updated_at` when this was built and uses `modified_at` now —
+see the Block 7 update above.
 
 **Done when:** a course publishes to a domain, becomes visible to a group, and unpublishes. —
 **all met.** Note the capability split that fell out of it: the three visibility-override tools
