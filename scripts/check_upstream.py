@@ -68,23 +68,26 @@ RESERVED_AREAS = [
 
 
 def _get(url: str) -> tuple[int, bytes]:
-    """GET with retries. An HTTP status - including 401/404 - is a RESULT, not a failure.
+    return _send(urllib.request.Request(url, headers={"Accept": "application/json"}))
+
+
+def _send(req: urllib.request.Request) -> tuple[int, bytes]:
+    """Send with retries. An HTTP status - including 401/404 - is a RESULT, not a failure.
 
     Only a transport-level failure is retried, and only a persistent one raises.
     """
     last: Exception | None = None
-    req = urllib.request.Request(url, headers={"Accept": "application/json"})
     for attempt in range(RETRIES):
         try:
             with urllib.request.urlopen(req, timeout=TIMEOUT) as r:  # noqa: S310 - fixed https host
                 return r.status, r.read()
         except urllib.error.HTTPError as e:
-            return e.code, b""          # a status we asked for; never retried
+            return e.code, e.read()     # a status we asked for; never retried
         except Exception as e:          # noqa: BLE001 - URLError, TimeoutError, ssl errors
             last = e
             if attempt < RETRIES - 1:
                 time.sleep(BACKOFF_SECONDS * (attempt + 1))
-    raise Unreachable(f"could not reach {url} after {RETRIES} attempts: {last}")
+    raise Unreachable(f"could not reach {req.full_url} after {RETRIES} attempts: {last}")
 
 
 def check_scope_catalogue(drift: list[str]) -> None:
@@ -151,13 +154,7 @@ def check_client_credentials_grant(drift: list[str]) -> None:
         f"{BASE}/v2/auth/token", data=body, method="POST",
         headers={"Content-Type": "application/x-www-form-urlencoded",
                  "Accept": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:  # noqa: S310 - fixed https host
-            status, payload = r.status, r.read()
-    except urllib.error.HTTPError as e:
-        status, payload = e.code, e.read()
-    except Exception as e:  # noqa: BLE001
-        raise Unreachable(f"could not reach the token endpoint: {e}") from e
+    status, payload = _send(req)
 
     try:
         error = json.loads(payload).get("error", "")
