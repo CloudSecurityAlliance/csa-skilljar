@@ -6,6 +6,10 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Fixed
+- **The weekly probe no longer reports drift when a connection drops partway through an error response.** It retries,
+  then says it could not check.
+
 ## [0.17.0] - 2026-12-23
 ### Fixed
 - **v2 list tools reported a truncated list as complete** (#141). Skilljar removed the
@@ -25,7 +29,7 @@ All notable changes to this project are documented here. Format follows
 - **Requests now accept the media type Skilljar documents** (#122), `application/vnd.api+json`. Its API documents a
   406 for callers that rule it out, and we only asked for `application/json`.
 - **`check_access` no longer calls a credential broken when Skilljar could not be reached** (#119). `working` is
-  `false` only for a rejected credential. After an outage, a rate limit or five seconds without an answer it is left
+  `false` only when Skilljar answers the sign-in with 400, 401 or 403. After an outage, a rate limit or five seconds without an answer it is left
   out, and the message says why.
 - **A checkout now selects Python 3.14,** which the package already required.
 - **The weekly probe of Skilljar's sign-in endpoint retries** a dropped connection, as its other probes do.
@@ -44,8 +48,9 @@ All notable changes to this project are documented here. Format follows
   `list_published_courses`, `list_domains`, `get_domain` and `list_web_packages`. It grants
   no content, people, credential or publishing-delete capability, and no
   `webpackages.write`. It is meant to sit behind a temporary OAuth client with the
-  `published-courses` and `web-packages` read and write scopes. Those scopes are wider than the profile (they
-  also allow creating packages and deleting publications), so the profile is what narrows it. It is the only profile besides `full` that
+  `published-courses` and `web-packages` read and write scopes. Those scopes
+  also allow creating packages and deleting publications, which the profile blocks. They leave out
+  `domains:read`, so the two domain tools are refused. It is the only profile besides `full` that
   holds a delete capability (`webpackages.delete`), so
   `test_only_full_and_package_cleanup_grant_a_delete` (renamed) now pins that exception by
   hand. Not used against real Skilljar yet; writes remain
