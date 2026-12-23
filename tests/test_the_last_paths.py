@@ -302,7 +302,7 @@ def test_an_asset_page_with_no_count_omits_total():
 
 
 def test_an_override_without_timestamps_reports_none():
-    """`created_at` and `updated_at` are server-set, so a row read back before they are
+    """`created_at` and `modified_at` are server-set, so a row read back before they are
     populated - or from a sparse fieldset - has neither."""
     class NoTimestamps:
         def __init__(self, inner):
@@ -316,7 +316,7 @@ def test_an_override_without_timestamps_reports_none():
             def stripped(**kwargs):
                 env = attr(**kwargs)
                 rows = [{**r, "attributes": {k: v for k, v in r["attributes"].items()
-                                             if k not in ("created_at", "updated_at")}}
+                                             if k not in ("created_at", "modified_at")}}
                         for r in env.get("data", [])]
                 return {**env, "data": rows}
             return stripped
@@ -330,7 +330,7 @@ def test_an_override_without_timestamps_reports_none():
     fns = {n: t.fn for n, t in app._tool_manager._tools.items()}
     row = fns["list_visibility_overrides"](id="g1")["overrides"][0]
     assert row["published_course_id"] == "pc1"
-    assert "created_at" not in row and "updated_at" not in row
+    assert "created_at" not in row and "modified_at" not in row
 
 
 # --- the two seams --------------------------------------------------------------------

@@ -209,7 +209,7 @@ class V1Backend:
             f"{published_course_id}. They have {len(listing['rows'])} enrolments; "
             f"list_learner_progress shows them.")
 
-    # --- assets (v2 has no assets endpoint at all) --------------------------------------
+    # --- assets (v2 has these now too: #81) --------------------------------------------
 
     def list_assets(self, *, page: int | None = None) -> Envelope:
         """Every asset in the library. DRF-enveloped, with a total.
@@ -266,7 +266,7 @@ class V1Backend:
         a fulfillment webhook, or an order reference someone already has."""
         return parse_page(self._get(f"/v1/purchases/{purchase_id}"))
 
-    # --- learning paths (v2 has no path or series surface at all) -----------------------
+    # --- learning paths (v2 has part of this now: #81) ----------------------------------
 
     def list_paths(self, *, page: int | None = None,
                    page_size: int | None = None) -> Envelope:

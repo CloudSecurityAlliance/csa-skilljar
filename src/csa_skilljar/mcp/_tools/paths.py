@@ -1,6 +1,7 @@
 """Learning paths — ordered course sequences, and the catalog groupings around them.
 
-v1-only: **v2 has no path or series surface at all**.
+Served by v1. v2 has since gained paths and published paths, but no course series and no
+learner's path enrolments, so only part of this can move (#81).
 
 The modelling here is the thing worth understanding, because three words that sound alike
 mean different things:

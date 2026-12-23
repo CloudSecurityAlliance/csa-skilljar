@@ -18,9 +18,9 @@ tools are a close mechanical mapping of v2's 82 operations — 57 of them are pl
 `list_`/`get_`/`create_`/`update_`/`delete_` CRUD, and there are no composite or task-shaped
 tools.
 
-The v1 API remains far larger (340 operations against v2's 82) and holds capabilities v2 does not
-have: webhooks, learner progress, learning paths, asset upload, instructor-led training, and the
-commerce stack. None of it is reachable from any MCP client today.
+The v1 API remains far larger (340 operations against v2's 122) and holds capabilities v2 does not
+have: webhooks, learner progress, instructor-led training, and the commerce stack. (Learning paths and assets
+were on this list until v2 gained them in late 2026.) None of it was reachable from any MCP client when this was written.
 
 This project closes that gap without asking anyone to choose. Its four differentiators:
 
@@ -32,8 +32,8 @@ This project closes that gap without asking anyone to choose. Its four different
 
 ### 1.1 The shelf life is real, and deliberate
 
-`api.skilljar.com/.well-known/oauth-authorization-server` advertises **88 OAuth scopes** while the
-published v2 spec uses **28**. Probing all 31 undocumented scope areas returns `404` against a
+`api.skilljar.com/.well-known/oauth-authorization-server` advertises **89 OAuth scopes** while the
+published v2 spec uses **33**. Probing the 29 undocumented scope areas returns `404` against a
 control that correctly separates `401` (exists, needs auth) from `404` (not built) — so the
 scopes are a published roadmap, and every gap this project fills is on it.
 
@@ -314,14 +314,15 @@ Deriving it tests the table against itself and passes no matter what it says.
 
 ## 9. Upstream drift detection
 
-`scripts/check_upstream.py` compares live upstream against the snapshots in `specs/` and reports:
+Two scripts, each run weekly in CI, each keeping one issue open while it has something to report:
 
-1. v2 operation count and path set, from `https://api.skilljar.com/v2/openapi.json`
-2. the advertised scope catalog, from the authorization-server metadata
-3. the official MCP server's tool registry, when credentials are present
+1. `scripts/api_review.py` compares both API documents with the snapshots in `specs/`.
+2. `scripts/check_upstream.py` checks what no document says: the advertised scope catalog, the reserved areas, and
+   the sign-in grant.
 
-It runs weekly in CI and opens an issue on drift. This is a **script, not reference prose**,
-because it is deterministic and prose about a moving target is wrong by default.
+The official MCP server's tool registry needs a person to sign in, so it is compared by hand. These are
+**scripts, not reference prose**,
+because they are deterministic and prose about a moving target is wrong by default.
 
 ---
 
@@ -407,14 +408,15 @@ Not exposed by the official server: `GET /v2/scopes/`, the six `/v2/clients/` op
 
 ## Appendix C — verified upstream facts
 
-Everything below was confirmed by probe on 2026-08-26, not read from vendor prose. Several
+Everything below was confirmed by probe on 2026-08-26, not read from vendor prose, except the counts from
+the documents (paths, operations, scopes, timestamps), which are those of 2026-12-22. Several
 published claims about this API proved wrong during design; treat undocumented assertions with
 suspicion and re-probe.
 
 | Fact | Evidence |
 |---|---|
 | v1 spec | `https://api.skilljar.com/docs/schema.yml` — OpenAPI 3.0.3, 160 paths / 340 ops |
-| v2 spec | `https://api.skilljar.com/v2/openapi.json` — OpenAPI 3.1.0, 44 paths / 82 ops |
+| v2 spec | `https://api.skilljar.com/v2/openapi.json` — OpenAPI 3.1.0, 60 paths / 122 ops |
 | v2 docs URL | `https://api.skilljar.com/v2/docs` — **no trailing slash**; `/v2/docs/` 404s |
 | Official MCP | `https://mcp.skilljar.com/mcp`, 73 tools, OAuth-gated |
 | MCP grants | `authorization_code`, `refresh_token` only — **no** `client_credentials` |
@@ -422,7 +424,7 @@ suspicion and re-probe.
 | API grants, advertised | The API's **own** discovery document lists only `authorization_code`, `refresh_token`. It does **not** advertise `client_credentials`, which it nonetheless accepts. Re-verified 2026-08-30. |
 | Access token | A **JWT**, claims `aud client_id exp iat iss jti organization_id scopes`. The token *response* carries no `scope`/`scopes` field at all — granted scopes live only inside the JWT, which is why `granted_scopes()` decodes it |
 | Token lifetime | **900 seconds.** A `refresh_token` is returned, but `client_credentials` can simply re-grant, so nothing is cached to disk |
-| Scope catalog | 88 advertised; 28 used by the published spec |
-| Roadmap areas | 31 scope areas with no endpoints — all return `404` against a `401`/`404` control |
+| Scope catalog | 89 advertised; 33 used by the published spec |
+| Roadmap areas | 29 scope areas with no endpoints (31 until paths and assets shipped) — all return `404` against a `401`/`404` control |
 | Question banks | Full CRUD in **both** APIs; v1 cannot add a question to a bank or bind a bank to a quiz |
-| v2 timestamps | `created_at`/`modified_at` everywhere **except** `GroupAttributes`, which uses `updated_at` |
+| v2 timestamps | `modified_at` wherever a last-changed date exists. In the 2026-08-26 document groups and visibility overrides said `updated_at` |

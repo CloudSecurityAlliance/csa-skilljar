@@ -1,0 +1,32 @@
+{
+  "code": [
+    "src"
+  ],
+  "claims": [],
+  "sources": [
+    {
+      "file": "skilljar-v1-openapi.yml",
+      "kind": "openapi",
+      "url": "https://api.skilljar.com/docs/schema.yml",
+      "checked": "2026-12-23",
+      "sha256": "ef3f3667f2848b6498903373e6e7487ea07f1659b34c4595ba487f07dce83e37",
+      "canonical_sha256": "8636a5a7b612e716b2c015c67203fdd95f0417690bc7024eb39f77f19fae402a",
+      "bytes": 733046,
+      "operations": 340,
+      "schemas": 420,
+      "version": "1.0.0"
+    },
+    {
+      "file": "skilljar-v2-openapi.json",
+      "kind": "openapi",
+      "url": "https://api.skilljar.com/v2/openapi.json",
+      "checked": "2026-12-23",
+      "sha256": "5adbe8af5ad46fe3301dcac3d6f3d7925cee98ed1448c51add34c853addb9337",
+      "canonical_sha256": "7bac72840994b43a3f077df0185a1baf38bc6eef5a8d7f0c99dfcbc8ccfe259c",
+      "bytes": 560962,
+      "operations": 122,
+      "schemas": 373,
+      "version": "2.0.0"
+    }
+  ]
+}

@@ -52,8 +52,9 @@ breaks down at the seams (a course-building agent that cannot upload the image i
 route.
 
 **Counterfactual:** the gap stays until Skilljar closes it. They have publicly reserved OAuth
-scopes for webhooks, paths, assets, tags and commerce, so they clearly intend to — but those
-endpoints return 404 today and there is no published date. No one else is building this: Skilljar
+scopes for webhooks, tags and commerce, so they clearly intend to — but those
+endpoints return 404 today and there is no published date. Paths and assets were on that list until they
+shipped in late 2026. No one else is building this: Skilljar
 is a mid-sized commercial platform with no third-party MCP ecosystem. Realistically, if CSA does
 not build it, CSA waits.
 

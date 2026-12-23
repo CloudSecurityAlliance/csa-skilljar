@@ -19,7 +19,8 @@ guarantee is bypassed at the weakest point.
 1. **Bump the version** in `src/csa_skilljar/__init__.py` — the single source of truth;
    `pyproject.toml` reads it dynamically. Add a dated `CHANGELOG.md` entry. Both go
    through the normal **branch + PR**, merged to `main` first.
-2. **Check upstream has not moved** — `.venv/bin/python scripts/check_upstream.py`. A
+2. **Check upstream has not moved** — `.venv/bin/python scripts/api_review.py check` (the API
+   documents) and `.venv/bin/python scripts/check_upstream.py` (scopes and sign-in). Both must exit 0. A
    release that ships a coverage map contradicted by live Skilljar is worse than a late
    one.
 3. **Run the live suite** if you have v2 credentials:

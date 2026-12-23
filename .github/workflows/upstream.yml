@@ -5,9 +5,11 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: upstream-probe      # two runs at once could each open an issue
 jobs:
   drift:
-    name: live Skilljar matches the snapshots in specs/
+    name: scopes, reserved areas and sign-in are as recorded
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -22,36 +24,47 @@ jobs:
           python scripts/check_upstream.py > report.txt 2> drift.txt
           echo "exit=$?" >> "$GITHUB_OUTPUT"
           cat report.txt drift.txt
-      - name: File an issue when upstream has moved
-        if: steps.check.outputs.exit == '1'
+      - name: Keep one issue up to date
+        if: steps.check.outputs.exit == '0' || steps.check.outputs.exit == '1'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FOUND: ${{ steps.check.outputs.exit }}
         run: |
+          gh label create upstream-probe --description "Skilljar scopes or reserved areas moved" \
+            --color D93F0B --force
+          number=$(gh issue list --state open --label upstream-probe --limit 100 \
+            --json number --jq 'map(.number) | min // empty')
+          if [ "$FOUND" = 0 ]; then
+            if [ -n "$number" ]; then
+              gh issue close "$number" --comment "The check is clean again."
+            fi
+            exit 0
+          fi
           {
-            echo "\`scripts/check_upstream.py\` found drift between live Skilljar and the"
-            echo "snapshots in \`specs/\`."
+            echo "\`scripts/check_upstream.py\` found that live Skilljar no longer matches what we recorded."
+            echo "This issue is kept up to date weekly and closes when the check is clean."
             echo
             echo '```'
-            cat report.txt drift.txt
+            cat drift.txt
             echo '```'
             echo
-            echo "If a reserved area now returns 401, see \`WAITING-FOR-001\` — the matching"
-            echo "v1 family can be retired and its tools re-pointed at v2 with no rename."
-            echo
-            echo "Run: \`.venv/bin/python scripts/check_upstream.py\`"
+            echo "If a reserved area shipped, see \`WAITING-FOR-001\`: its v1 family can move to v2, no rename."
           } > body.md
-          gh issue create --title "Upstream drift detected $(date -u +%Y-%m-%d)" \
-            --body-file body.md --label upstream-drift || \
-          gh issue create --title "Upstream drift detected $(date -u +%Y-%m-%d)" \
-            --body-file body.md
+          if [ -z "$number" ]; then
+            gh issue create --title "Skilljar scopes or reserved areas have moved" \
+              --body-file body.md --label upstream-probe
+          else
+            gh issue edit "$number" --body-file body.md
+          fi
       - name: Report an outage distinctly from a finding
         if: steps.check.outputs.exit == '2'
         run: |
           echo "::warning::Could not reach Skilljar. This says nothing about whether the"
-          echo "::warning::snapshots in specs/ are still accurate - the check did not run."
+          echo "::warning::records are still accurate - the check did not run."
           cat drift.txt
           exit 1
 
-      - name: Fail the run so the schedule surfaces drift
+      - name: Fail the run so the schedule surfaces a finding
         if: steps.check.outputs.exit == '1'
         run: exit 1
