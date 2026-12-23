@@ -167,3 +167,23 @@ def test_a_sign_in_endpoint_that_stays_down_is_an_outage(monkeypatch, capsys):
     monkeypatch.setattr(cu.time, "sleep", lambda s: None)
     monkeypatch.setattr(cu, "_get", _snapshot_matching_responses())
     assert cu.main() == cu.EXIT_UNREACHABLE
+
+
+class _DropsWhileReading(io.BytesIO):
+    def read(self, *a):
+        raise TimeoutError("the read timed out")
+
+
+def test_a_connection_dropped_while_reading_an_error_is_retried_not_drift(monkeypatch, capsys):
+    """An uncaught exception exits 1, which the workflow reads as drift."""
+    tries = []
+
+    def urlopen(req, timeout):
+        tries.append(req)
+        raise urllib.error.HTTPError(req.full_url, 401, "Unauthorized", None, _DropsWhileReading())
+
+    monkeypatch.setattr(cu.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(cu.time, "sleep", lambda s: None)
+    monkeypatch.setattr(cu, "_get", _snapshot_matching_responses())
+    assert cu.main() == cu.EXIT_UNREACHABLE
+    assert len(tries) == cu.RETRIES

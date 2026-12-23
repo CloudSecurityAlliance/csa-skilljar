@@ -79,10 +79,11 @@ def _send(req: urllib.request.Request) -> tuple[int, bytes]:
     last: Exception | None = None
     for attempt in range(RETRIES):
         try:
-            with urllib.request.urlopen(req, timeout=TIMEOUT) as r:  # noqa: S310 - fixed https host
-                return r.status, r.read()
-        except urllib.error.HTTPError as e:
-            return e.code, e.read()     # a status we asked for; never retried
+            try:
+                with urllib.request.urlopen(req, timeout=TIMEOUT) as r:  # noqa: S310 - fixed https host
+                    return r.status, r.read()
+            except urllib.error.HTTPError as e:
+                return e.code, e.read()  # a status we asked for; retried only if the read drops
         except Exception as e:          # noqa: BLE001 - URLError, TimeoutError, ssl errors
             last = e
             if attempt < RETRIES - 1:
