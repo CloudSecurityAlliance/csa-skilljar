@@ -9,16 +9,14 @@ from csa_skilljar.client import SkilljarClient
 from csa_skilljar.mcp._tools.groups import register_group_tools
 from csa_skilljar.policy import Policy, PolicyBackend
 
-# Note `updated_at`. Twelve of fourteen v2 attribute schemas use `modified_at`; groups
-# and visibility overrides are the exceptions, and this fixture is the reminder.
 GROUPS = [
     {"type": "groups", "id": "g1", "attributes": {
         "name": "Partners", "rule_email_domains": ["partner.example"],
         "category_id": "cat1", "send_course_enrollment_email": True,
-        "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-02-01T00:00:00Z"}},
+        "created_at": "2026-01-01T00:00:00Z", "modified_at": "2026-02-01T00:00:00Z"}},
     {"type": "groups", "id": "g2", "attributes": {
         "name": "partners", "rule_email_domains": [], "category_id": None,
-        "updated_at": "2026-03-01T00:00:00Z"}},
+        "modified_at": "2026-03-01T00:00:00Z"}},
 ]
 STUDENTS = [{"type": "students", "id": "s1", "attributes": {"email": "a@example.org"}},
             {"type": "students", "id": "s2", "attributes": {"email": "b@example.org"}}]
@@ -44,13 +42,13 @@ def tools():
 
 # --- trap 1: the timestamp field name ------------------------------------------------
 
-def test_groups_expose_updated_at_not_modified_at(tools):
-    """v2 spells the group timestamp `updated_at`. Twelve other resources say
-    `modified_at`, so a uniform assumption drops the field with no error at all - the
-    group simply looks as though it has never been touched."""
+def test_groups_expose_modified_at(tools):
+    """v2 spelled the group timestamp `updated_at` in the document of 2026-08-26 and
+    `modified_at` in the one of 2026-12-22. Reading the old name drops the field with
+    no error at all - the group simply looks as though it has never been touched."""
     group = tools["get_group"](id="g1")
-    assert group["updated_at"] == "2026-02-01T00:00:00Z"
-    assert "modified_at" not in group
+    assert group["modified_at"] == "2026-02-01T00:00:00Z"
+    assert "updated_at" not in group
 
 
 def test_group_listing_has_no_updated_since_filter():
@@ -232,16 +230,14 @@ def test_membership_tools_are_annotated_idempotent():
 # These hang off the GROUP and take student-groups:* scopes, so they live with the group
 # family rather than with publishing.
 
-def test_visibility_overrides_expose_updated_at():
-    """Visibility overrides are the OTHER v2 resource that spells the timestamp
-    `updated_at`. The ROADMAP originally claimed groups were the only one; they are a
-    pair, and this is the second half."""
+def test_visibility_overrides_expose_modified_at():
+    """Overrides changed spelling with groups; this is the second half of the pair."""
     tools, _ = build()
     tools["add_visibility_overrides"](
         id="g1", overrides=[{"published_course_id": "pc1"}])
     row = tools["list_visibility_overrides"](id="g1")["overrides"][0]
-    assert row["updated_at"] == "2026-01-01T00:00:00Z"
-    assert "modified_at" not in row
+    assert row["modified_at"] == "2026-01-01T00:00:00Z"
+    assert "updated_at" not in row
 
 
 def test_is_visible_defaults_to_true_an_allowlist_entry():

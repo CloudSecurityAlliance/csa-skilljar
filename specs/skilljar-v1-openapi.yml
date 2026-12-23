@@ -12397,7 +12397,7 @@ components:
           - $ref: '#/components/schemas/SearchBehaviorEnum'
           default: GLOBAL
           description: |-
-            Behavior of search bar for classic pages. The federated and no-search options require federated search to be enabled for the domain.
+            Behavior of search bar for classic pages. The federated option requires federated search to be enabled for the domain.
 
             * `GLOBAL` - Global: Search spans all visible catalog pages
             * `LOCAL` - Local: Search is limited to the current page / container
@@ -12482,7 +12482,7 @@ components:
           - $ref: '#/components/schemas/SearchBehaviorEnum'
           default: GLOBAL
           description: |-
-            Behavior of search bar for classic pages. The federated and no-search options require federated search to be enabled for the domain.
+            Behavior of search bar for classic pages. The federated option requires federated search to be enabled for the domain.
 
             * `GLOBAL` - Global: Search spans all visible catalog pages
             * `LOCAL` - Local: Search is limited to the current page / container
@@ -12567,7 +12567,7 @@ components:
           - $ref: '#/components/schemas/SearchBehaviorEnum'
           default: GLOBAL
           description: |-
-            Behavior of search bar for classic pages. The federated and no-search options require federated search to be enabled for the domain.
+            Behavior of search bar for classic pages. The federated option requires federated search to be enabled for the domain.
 
             * `GLOBAL` - Global: Search spans all visible catalog pages
             * `LOCAL` - Local: Search is limited to the current page / container
@@ -12668,7 +12668,7 @@ components:
           - $ref: '#/components/schemas/SearchBehaviorEnum'
           default: GLOBAL
           description: |-
-            Behavior of search bar for classic pages. The federated and no-search options require federated search to be enabled for the domain.
+            Behavior of search bar for classic pages. The federated option requires federated search to be enabled for the domain.
 
             * `GLOBAL` - Global: Search spans all visible catalog pages
             * `LOCAL` - Local: Search is limited to the current page / container
@@ -18108,7 +18108,7 @@ components:
           - $ref: '#/components/schemas/SearchBehaviorEnum'
           default: GLOBAL
           description: |-
-            Behavior of search bar for classic pages. The federated and no-search options require federated search to be enabled for the domain.
+            Behavior of search bar for classic pages. The federated option requires federated search to be enabled for the domain.
 
             * `GLOBAL` - Global: Search spans all visible catalog pages
             * `LOCAL` - Local: Search is limited to the current page / container

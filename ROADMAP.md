@@ -165,9 +165,14 @@ assumption breaks group sync silently.
 `VisibilityOverrideAttributes`. The second belongs to Block 8. Both exceptions are
 group-adjacent.
 
+**Update, 2026-12-22:** no exceptions left. Skilljar renamed the field to `modified_at` on both,
+so no v2 object says `updated_at` any more
+([#122](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/122)).
+
 **Done when:** membership add/remove works; the timestamp inconsistency is handled and has a
 regression test naming it. — **all met**, and mutation-verified: renaming the key to
-`modified_at` fails `test_groups_expose_updated_at_not_modified_at`.
+`modified_at` failed `test_groups_expose_updated_at_not_modified_at` (now
+`test_groups_expose_modified_at`, the other way round).
 **Ships:** ~~v0.6.0~~ — folded into **v0.8.0**, the single first release.
 
 ### Block 8 — Publishing & catalog · Done · 12 tools
@@ -179,8 +184,8 @@ regression test naming it. — **all met**, and mutation-verified: renaming the 
 
 Note the inversion: v1 hangs visibility off the content object, v2 hangs it off the group.
 
-`VisibilityOverrideAttributes` uses `updated_at`, not `modified_at` — see the Block 7
-correction above.
+`VisibilityOverrideAttributes` used `updated_at` when this was built and uses `modified_at` now —
+see the Block 7 update above.
 
 **Done when:** a course publishes to a domain, becomes visible to a group, and unpublishes. —
 **all met.** Note the capability split that fell out of it: the three visibility-override tools
@@ -253,7 +258,7 @@ Ordered by usage evidence in the reference org, not by API size.
 
 | # | Block | Why here |
 |---|---|---|
-| 12 | Assets & media | **Done.** 157 assets. v2 has no assets endpoint at all. Only `/v1/web-packages/{id}/lessons` is v1-only there — list/get/delete are v2's (Block 9) |
+| 12 | Assets & media | **Done.** 157 assets. v2 had no assets endpoint then; it does now (#81). Only `/v1/web-packages/{id}/lessons` is v1-only there — list/get/delete are v2's (Block 9) |
 | 13 | Commerce (read-biased) | **Done, reads only.** Re-counted 2026-08-28: **13,708** codes, **4,290** pools, 376 offers — grown since ADR-007's probe. `license-packages` and `access-code-pools` are still empty and were skipped. Purchases are **by id only**; v1 has no listing |
 | 14 | Learning paths | **Done.** 10 paths, 10 published paths, 14 series. Three similar words that are not the same thing: a *path* is a sequence, a *published path* is that sequence on a domain, a *series* is an unordered catalog grouping |
 | 15 | Events & webhooks | **Done.** The compression landed: 10 `sample-*` endpoints → one `preview_event_payload(event_type)`. Also a redaction problem — `/v1/webhooks` returns live secrets three ways |

@@ -1394,7 +1394,7 @@ class FakeBackend:
                 "type": "visibility-overrides", "id": f"vo{len(self._overrides) + 1}",
                 "attributes": {"published_course_id": pcid, "is_visible": visible,
                                "created_at": "2026-01-01T00:00:00Z",
-                               "updated_at": "2026-01-01T00:00:00Z"}})
+                               "modified_at": "2026-01-01T00:00:00Z"}})
             data.append({"status": "created", "id": row["id"]})
         return self._batch(data)
 
@@ -1605,6 +1605,10 @@ class FakeBackend:
         self.revoked_tokens.append(token)
         return {"data": {"type": "revocations", "id": "ok"}}
 
+# v2 documents a 406 for a caller whose Accept rules out its own type.
+_ACCEPT = "application/vnd.api+json, application/json"
+
+
 class V2Backend:
     """The v2 API. JSON:API envelopes, cursor pagination, per-operation OAuth scopes.
 
@@ -1633,7 +1637,7 @@ class V2Backend:
         self._check_scope(method, spec_path)
         try:
             sent = {"Authorization": f"Bearer {self._creds.token()}",
-                    "Accept": "application/json", "Content-Type": "application/json"}
+                    "Accept": _ACCEPT, "Content-Type": "application/json"}
             # Extra headers are per-call by design. X-Confirm-Destructive is Skilljar's
             # own gate on irreversible operations; sending it globally because it is
             # easier to thread would silently disarm it for every future one.
@@ -1703,7 +1707,7 @@ class V2Backend:
                 f"{self._base}{path}",
                 params={k: v for k, v in (params or {}).items() if v is not None},
                 headers={"Authorization": f"Bearer {self._creds.token()}",
-                         "Accept": "application/json"})
+                         "Accept": _ACCEPT})
         except httpx.HTTPError as e:
             raise exc.ApiError(f"could not reach Skilljar: {e}") from e
         page = _with_cursor(self._receive(r, spec_path), spec_path)

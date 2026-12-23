@@ -165,3 +165,18 @@ def test_no_other_call_sends_the_confirm_destructive_header():
         for call in route.calls:
             assert "X-Confirm-Destructive" not in call.request.headers, (
                 f"the destructive-confirmation header leaked onto {call.request.url}")
+
+
+@respx.mock
+def test_every_v2_request_accepts_the_media_type_skilljar_documents():
+    """The document says 406 to a caller whose Accept rules out application/vnd.api+json."""
+    page = {"data": [], "links": {"self": "/v2/courses/", "next": None}}
+    read = respx.get("https://api.skilljar.com/v2/courses/").mock(return_value=httpx.Response(200, json=page))
+    write = respx.post("https://api.skilljar.com/v2/courses/").mock(
+        return_value=httpx.Response(200, json={"data": []}))
+    backend = V2Backend(creds("courses:read courses:write"))
+    backend.list_courses()
+    backend.create_courses(items=[{"title": "x"}])
+    for route in (read, write):
+        accept = [part.strip() for part in route.calls[0].request.headers["Accept"].split(",")]
+        assert accept == ["application/vnd.api+json", "application/json"]      # no `;q=0`

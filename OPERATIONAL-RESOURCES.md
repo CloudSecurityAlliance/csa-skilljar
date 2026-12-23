@@ -1,28 +1,34 @@
 # Operational Resources
 
 Recurring operational work. This project deploys no service and runs no infrastructure — it is a
-library and a local process on the user's machine — so there is exactly one entry, and it is about
+library and a local process on the user's machine — so there are two entries, both about
 watching someone else's API rather than running our own.
+
+## api_review — Skilljar's API documents
+
+- **What it does** — Compares both published API documents with `specs/`, weekly, and keeps one `upstream-drift` issue
+  open while there is something to review.
+- **Code** — `scripts/api_review.py`; workflow `.github/workflows/api-review.yml`
+- **Exit codes** — `0` nothing to review, `10` something is, `2` could not check (fails the run).
+- **Runbook** — `specs/PROVENANCE.md`.
 
 ## check_upstream — Skilljar API drift detection
 
-- **What it does** — Compares live Skilljar upstream against the snapshots in `specs/` and reports
-  what moved: the v2 operation set, the advertised OAuth scope catalogue, per-area endpoint
-  availability (`401` vs `404`), and the official MCP server's tool registry when credentials
-  allow. Opens a GitHub issue on drift.
+- **What it does** — Reports what no API document says: the advertised OAuth scope catalogue, whether each
+  reserved area has an endpoint yet (`401` vs `404`), and whether the sign-in grant is still accepted. Keeps one
+  `upstream-probe` issue open while something has moved.
 - **Tier** — `simple-scheduled`
 - **Status** — `production`
 - **Code** — `scripts/check_upstream.py`; workflow `.github/workflows/upstream.yml`
 - **Runtime** — Python, GitHub Actions
 - **Schedule** — weekly, plus manual dispatch
-- **Inputs** — `specs/skilljar-v1-openapi.yml`, `specs/skilljar-v2-openapi.json`, a stored registry
-  snapshot; optionally `CSA_SKILLJAR_V2_*` for the authenticated checks
+- **Inputs** — `analysis/live-authz-metadata.json`
 - **Outputs** — a diff report in the job log; a GitHub issue when anything changed
 - **Serves** — the project's central premise. The coverage map has a shelf life (GOALS "shrink";
   `WAITING-FOR-001`), and this is the mechanism that notices, so retirement is triggered by
   evidence rather than by someone remembering to look.
-- **Reads from** — `api.skilljar.com` (spec documents, authorization-server metadata, endpoint
-  probes), `mcp.skilljar.com` (tool registry, credentials permitting)
+- **Reads from** — `api.skilljar.com` (authorization-server metadata, endpoint probes, the token
+  endpoint)
 - **Writes to** — GitHub Issues on this repo
 - **Backfill** — `none`
 - **Cadence** — weekly is deliberate. Skilljar ships on a release cadence measured in months; a
@@ -42,5 +48,5 @@ watching someone else's API rather than running our own.
 - **Owner** — Kurt Seifried
 - **Last touched** — 2026-08-26 (shipped)
 - **Next review** — 2026-11-26
-- **Notes** — Degrades gracefully without credentials: the spec and scope-catalogue checks need no
-  authentication, the registry check does. A skipped check is reported as skipped, never as passed.
+- **Notes** — Needs no credentials. The official MCP tool registry can't be read without a person signing in, so it
+  is compared by hand and reported as skipped, never as passed.

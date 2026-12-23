@@ -2,7 +2,7 @@
 """Assert every factual claim in this repo's documentation against the artifacts.
 
 We have far more prose than code right now, and prose about unbuilt software rots
-silently. This makes the numbers load-bearing: if a doc says the v2 API has 82
+silently. This makes the numbers load-bearing: if a doc says the v2 API has 122
 operations, that is checked against `specs/skilljar-v2-openapi.json`, not trusted.
 
 Run:  python scripts/check_docs.py
@@ -96,7 +96,7 @@ def build_checks() -> list[tuple[str, int, list[tuple[str, str]]]]:
         ("v1 paths", v1_paths, [(S, r"OpenAPI 3\.0\.3, (\d+) paths")]),
         ("v2 operations", v2_ops, [
             (S, r"operations against v2's (\d+)\)"),
-            (S, r"44 paths / (\d+) ops"),
+            (S, r"OpenAPI 3\.1\.0, \d+ paths / (\d+) ops"),
             ("README.md", r"operations against v2's (\d+)"),
         ]),
         ("v2 paths", v2_paths, [(S, r"OpenAPI 3\.1\.0, (\d+) paths")]),

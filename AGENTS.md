@@ -144,7 +144,8 @@ applies.
 - **Probe beats docs.** Vendor prose about this API has been wrong repeatedly
   ([`FRICTION-002`](FRICTION/FRICTION-002.md)). When it and a probe disagree, the probe wins and
   the finding goes in the spec.
-- **Re-check upstream before claiming a gap:** `scripts/check_upstream.py`.
+- **Re-check upstream before claiming a gap:** `scripts/api_review.py check` for the API documents,
+  `scripts/check_upstream.py` for scopes and reserved areas.
 - **Harvest perishable access.** When access is human-gated, temporary or about to be revoked,
   capture everything on first contact, not only what the current question needs
   ([`FRICTION-001`](FRICTION/FRICTION-001.md)).
@@ -199,13 +200,14 @@ CSA_SKILLJAR_INTEGRATION=1 .venv/bin/python -m pytest tests/integration/   # rea
 
 - **`docs/superpowers/specs/2026-08-26-csa-skilljar-design.md`**: the authoritative design.
   Architecture, routing rule, credential model, error taxonomy, phasing, and probe-verified facts.
-- **`specs/`**: upstream OpenAPI snapshots from 2026-08-26, someone else's moving target, and
-  already drifted. [`specs/PROVENANCE.md`](specs/PROVENANCE.md) holds each file's identity and the
-  last full diff; the weekly drift issues give the current gap
-  ([#122](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/122)).
-- **`analysis/`**: the 66-entity reconciliation of both APIs, the live OAuth scope catalogue, and
-  a surface map. The authorization server advertises **88 scopes** while the published v2 spec
-  uses **28**; the rest are Skilljar's roadmap (`WAITING-FOR-001`). `scripts/check_docs.py`
+- **`specs/`**: upstream OpenAPI snapshots, someone else's moving target.
+  [`specs/PROVENANCE.md`](specs/PROVENANCE.md) holds each file's identity and review date. Run
+  `python scripts/api_review.py check` for the current gap, which a weekly job also keeps in one
+  open issue. Re-pinning means regenerating `scopes.py`, the v1 JSON copy and the counts in the
+  same change, and refetching `analysis/live-authz-metadata.json`.
+- **`analysis/`**: the live OAuth scope catalogue, plus the 66-entity reconciliation of both APIs and a
+  surface map, **both as of 2026-08-26** and not refreshed since: they predate assets and paths in v2. The authorization server advertises **89 scopes** while the published v2 spec
+  uses **33**; the rest are Skilljar's roadmap (`WAITING-FOR-001`). `scripts/check_docs.py`
   asserts these three numbers.
 - **`docs-html/`**: the rendered vendor pages, kept for provenance only.
 - **`TODO.md`**: the index of all open work. With open GitHub Issues, it finds everything.

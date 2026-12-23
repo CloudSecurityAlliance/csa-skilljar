@@ -8,8 +8,11 @@ that looks like a finding trains people to ignore findings.
 Pure unit tests - `_get` is replaced, so nothing here touches the network.
 """
 import importlib.util
+import io
+import json
 import pathlib
 import sys
+import urllib.error
 
 import pytest
 
@@ -24,26 +27,60 @@ _spec.loader.exec_module(cu)
 def _snapshot_matching_responses():
     """Responses identical to the committed snapshots, so a clean run means no drift."""
     root = pathlib.Path(__file__).resolve().parent.parent
-    v2 = (root / "specs" / "skilljar-v2-openapi.json").read_bytes()
     az = (root / "analysis" / "live-authz-metadata.json").read_bytes()
 
     def fake_get(url: str):
-        if url.endswith("/v2/openapi.json"):
-            return 200, v2
         if "oauth-authorization-server" in url:
             return 200, az
         if url.endswith("/v2/courses/"):
             return 401, b""
         if "definitely-not-a-real-thing" in url:
             return 404, b""
+        area = url.removeprefix(f"{cu.BASE}/v2/").rstrip("/")
+        assert area in cu.RESERVED_AREAS, f"unexpected request: {url}"
         return 404, b""      # every reserved area still unbuilt
     return fake_get
 
 
-def test_clean_run_exits_zero(monkeypatch, capsys):
-    monkeypatch.setattr(cu, "_get", _snapshot_matching_responses())
+@pytest.fixture(autouse=True)
+def _grant_still_accepted(monkeypatch):
+    """The grant probe calls urlopen itself, so without this the suite needs the network."""
+    sent = []
+
+    def urlopen(req, timeout):
+        assert (req.full_url, req.get_method()) == (f"{cu.BASE}/v2/auth/token", "POST")
+        assert b"client_credentials" in req.data
+        sent.append(req)
+        raise urllib.error.HTTPError(req.full_url, 401, "Unauthorized", None,
+                                     io.BytesIO(b'{"error": "invalid_client"}'))
+    monkeypatch.setattr(cu.urllib.request, "urlopen", urlopen)
+    return sent
+
+
+def test_the_probed_areas_are_the_advertised_ones_no_operation_uses():
+    """A count can't see one name standing in for another: `audit` stayed after it shipped,
+    and `path-enrollments` was missing."""
+    root = pathlib.Path(__file__).resolve().parent.parent
+    spec = json.loads((root / "specs" / "skilljar-v2-openapi.json").read_text())
+    advertised = json.loads((root / "analysis" / "live-authz-metadata.json").read_text())["scopes_supported"]
+    used = {s for item in spec["paths"].values() for op in item.values() if isinstance(op, dict)
+            for s in op.get("x-required-scope", [])}
+    assert set(cu.RESERVED_AREAS) == {s.split(":")[0] for s in advertised} - {s.split(":")[0] for s in used}
+
+
+def test_clean_run_exits_zero(monkeypatch, capsys, _grant_still_accepted):
+    asked = []
+    respond = _snapshot_matching_responses()
+
+    def fake_get(url: str):
+        asked.append(url)
+        return respond(url)
+
+    monkeypatch.setattr(cu, "_get", fake_get)
     assert cu.main() == cu.EXIT_OK
     assert "no drift" in capsys.readouterr().out
+    assert {f"{cu.BASE}/v2/{area}/" for area in cu.RESERVED_AREAS} <= set(asked), "every area is really probed"
+    assert len(_grant_still_accepted) == 1, "and so is the sign-in grant"
 
 
 def test_a_shipped_reserved_area_is_drift_not_an_outage(monkeypatch, capsys):
