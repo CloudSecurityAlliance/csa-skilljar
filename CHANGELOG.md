@@ -5,6 +5,8 @@ All notable changes to this project are documented here. Format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.17.0] - 2026-12-23
 ### Fixed
 - **v2 list tools reported a truncated list as complete** (#141). Skilljar removed the
   top-level `has_more` / `next_cursor` pair from its v2 lists and now signals the next page
@@ -15,18 +17,24 @@ All notable changes to this project are documented here. Format follows
 - **Five lists that offer no cursor now return every page:** `list_web_packages`,
   `list_oauth_clients`, `list_oauth_scopes`, `list_course_ratings` and `list_quiz_question_bank_assignments`.
   Upstream began paging them at 25.
-- **A successful single delete no longer surfaces as an error.** Upstream answers 204 with no
+- **A successful single delete or deactivation no longer surfaces as an error.** Upstream answers 204 with no
   body for `delete_web_package`, `deactivate_student`, `delete_published_course` and
-  `deactivate_oauth_client`; the result now names the deleted id.
+  `deactivate_oauth_client`; the result now names the affected id.
 - **Groups and visibility overrides show when they last changed again** (#122). Skilljar renamed that date to
   `modified_at` in its API, so ours came back empty. The tools now return it as `modified_at` too.
 - **Requests now accept the media type Skilljar documents** (#122), `application/vnd.api+json`. Its API documents a
   406 for callers that rule it out, and we only asked for `application/json`.
+- **`check_access` no longer calls a credential broken when Skilljar could not be reached** (#119). `working` is
+  `false` only for a rejected credential. After an outage, a rate limit or five seconds without an answer it is left
+  out, and the message says why.
+- **A checkout now selects Python 3.14,** which the package already required.
+- **The weekly probe of Skilljar's sign-in endpoint retries** a dropped connection, as its other probes do.
 
 ### Added
 - **A weekly check of Skilljar's published API documents** (#122): `scripts/api_review.py` and
   `.github/workflows/api-review.yml` compare `specs/` with the live documents and keep one issue open while
-  there is something to review. It replaces the check that opened a new issue every week.
+  there is something to review. `scripts/check_upstream.py` still runs beside it, for scopes, reserved areas and
+  sign-in, and no longer opens a new issue every week.
 - **`package-cleanup` profile** for a one-off Skilljar test-package cleanup run. It grants
   exactly four capabilities: `publishing.read`, `publishing.write`, `webpackages.read` and
   `webpackages.delete`. The run uses `get_published_course`, `unpublish_published_course`,
@@ -35,8 +43,9 @@ All notable changes to this project are documented here. Format follows
   `republish_published_course`, and the two read capabilities also gate
   `list_published_courses`, `list_domains`, `get_domain` and `list_web_packages`. It grants
   no content, people, credential or publishing-delete capability, and no
-  `webpackages.write`. It is meant to sit behind a temporary OAuth client scoped to the
-  same four things, which is the real narrowing. It is the only profile besides `full` that
+  `webpackages.write`. It is meant to sit behind a temporary OAuth client with the
+  `published-courses` and `web-packages` read and write scopes. Those scopes are wider than the profile (they
+  also allow creating packages and deleting publications), so the profile is what narrows it. It is the only profile besides `full` that
   holds a delete capability (`webpackages.delete`), so
   `test_only_full_and_package_cleanup_grant_a_delete` (renamed) now pins that exception by
   hand. Not used against real Skilljar yet; writes remain

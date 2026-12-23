@@ -139,3 +139,31 @@ def test_get_retries_transient_failures_then_succeeds(monkeypatch):
     with pytest.raises(cu.Unreachable):
         cu._get("https://api.skilljar.com/v2/courses/")
     assert calls["n"] == cu.RETRIES, "must retry transient failures, not give up at one"
+
+
+def test_one_dropped_connection_to_the_sign_in_endpoint_is_retried(monkeypatch, capsys):
+    """2026-12-23: a single handshake timeout here failed a run whose other 30 probes were fine."""
+    tries = []
+
+    def urlopen(req, timeout):
+        tries.append(req)
+        if len(tries) == 1:
+            raise urllib.error.URLError("handshake timed out")
+        raise urllib.error.HTTPError(req.full_url, 401, "Unauthorized", None,
+                                     io.BytesIO(b'{"error": "invalid_client"}'))
+
+    monkeypatch.setattr(cu.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(cu.time, "sleep", lambda s: None)
+    monkeypatch.setattr(cu, "_get", _snapshot_matching_responses())
+    assert cu.main() == cu.EXIT_OK
+    assert len(tries) == 2
+
+
+def test_a_sign_in_endpoint_that_stays_down_is_an_outage(monkeypatch, capsys):
+    def urlopen(req, timeout):
+        raise urllib.error.URLError("handshake timed out")
+
+    monkeypatch.setattr(cu.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(cu.time, "sleep", lambda s: None)
+    monkeypatch.setattr(cu, "_get", _snapshot_matching_responses())
+    assert cu.main() == cu.EXIT_UNREACHABLE
