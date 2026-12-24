@@ -101,6 +101,9 @@ class LessonDetailOut(TypedDict):
     description_html: NotRequired[str]
     content_html: NotRequired[str | None]
     quiz_id: NotRequired[str | None]
+    web_package_id: NotRequired[str | None]
+    width_px: NotRequired[int | None]
+    height_px: NotRequired[int | None]
     content_items: NotRequired[list[dict[str, Any]] | None]
     external_id: NotRequired[str]
     created_at: NotRequired[str]
@@ -297,6 +300,53 @@ class StudentOut(TypedDict):
 
 class StudentListOut(TypedDict):
     students: list[StudentOut]
+    has_more: bool
+    next_cursor: NotRequired[str]
+    note: str
+
+
+class StudentDomainOut(TypedDict):
+    id: str                 # the membership
+    domain_id: str
+    active: NotRequired[bool]
+    expires_at: NotRequired[str | None]
+    created_at: NotRequired[str]
+    modified_at: NotRequired[str]
+
+
+class StudentDomainListOut(TypedDict):
+    domains: list[StudentDomainOut]
+    has_more: bool
+    next_cursor: NotRequired[str]
+
+
+class StudentDomainRemovedOut(TypedDict):
+    student_id: str
+    domain_id: str
+    note: str
+
+
+class AuditEventOut(TypedDict):
+    id: str
+    created_at: NotRequired[str]
+    action: NotRequired[str]
+    channel: NotRequired[str]
+    user_id: NotRequired[str]
+    username: NotRequired[str]
+    client_id: NotRequired[str]
+    client_name: NotRequired[str]
+    target_type: NotRequired[str]
+    target_id: NotRequired[str]
+    target_name: NotRequired[str]
+    field: NotRequired[str]
+    old_value: NotRequired[str]
+    new_value: NotRequired[str]
+    request_id: NotRequired[str]
+    endpoint: NotRequired[str]
+
+
+class AuditEventListOut(TypedDict):
+    events: list[AuditEventOut]
     has_more: bool
     next_cursor: NotRequired[str]
     note: str

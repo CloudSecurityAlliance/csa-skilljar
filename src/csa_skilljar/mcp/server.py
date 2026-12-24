@@ -10,6 +10,7 @@ from ._gates import tools_not_shown
 from ._tools import (
     register_access_tools,
     register_asset_tools,
+    register_audit_tools,
     register_commerce_tools,
     register_course_tools,
     register_credential_tools,
@@ -101,6 +102,7 @@ def create_server(get_client: ClientProvider, *, settings: Settings,
     register_credential_tools(app, get_client)
     register_progress_tools(app, get_client)
     register_asset_tools(app, get_client)
+    register_audit_tools(app, get_client)
     register_commerce_tools(app, get_client)
     register_path_tools(app, get_client)
     register_event_tools(app, get_client)

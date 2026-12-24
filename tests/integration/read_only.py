@@ -25,6 +25,8 @@ READ_ONLY_METHODS = frozenset({
 # Reads that change nothing and still must not run live, each with its reason (#59). Do not
 # move one across to make a test pass: that is a decision about real people's data.
 READS_NOT_RUN_LIVE = {
+    "list_student_domains": "says where a real learner may sign in",
+    "list_audit_events": "names staff and holds whatever they typed",
     "find_learner": "looks up a real learner by email address",
     "list_learner_progress": "a real learner's course history",
     "get_learner_progress": "a real learner's course history",

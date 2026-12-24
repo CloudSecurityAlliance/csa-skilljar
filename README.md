@@ -8,7 +8,7 @@ Not affiliated with or endorsed by Skilljar or Gainsight. Skilljar is a trademar
 
 > **Status: all seventeen blocks complete. Full 73-tool parity with Skilljar's official server, plus every capability that exists only in v1. v0.15.0 on PyPI.**
 >
-> **112 tools** — 84 over Skilljar's v2 API, twenty-seven over v1, and `demonstration_plan`.
+> **116 tools** — 88 over Skilljar's v2 API, twenty-seven over v1, and `demonstration_plan`.
 > An install lists only the ones its settings allow: 53 by default, all of them read-only. Ask it to
 > `describe_capabilities` to see the rest.
 >
@@ -27,6 +27,8 @@ Not affiliated with or endorsed by Skilljar or Gainsight. Skilljar is a trademar
 > | **Enrolment** | `list_enrollments` · `get_enrollment` · `update_enrollments` · `complete_enrollments` · `bulk_enroll_students` |
 > | **Reporting** | `list_certificates` · `get_certificate` · `get_course_analytics` · `list_course_ratings` |
 > | **Students** | `list_students` · `get_student` · `create_students` · `update_students` |
+> | **Learner site access** | `list_student_domains` · `add_student_domains` · `remove_student_domain` |
+> | **Audit log** | `list_audit_events` — who changed what, for the last 90 days or any 90-day range. Needs the `audit:read` scope and the `admin` or `full` profile |
 > | **Groups** | `list_groups` · `get_group` · `create_groups` · `update_groups` · `add_group_memberships` · `remove_group_memberships` |
 > | **Signup fields** | `list_signup_field_values` · `get_signup_field_value` · `create_signup_field_values` · `update_signup_field_values` |
 > | **Publishing** | `list_published_courses` · `get_published_course` · `publish_courses` · `update_published_courses` |

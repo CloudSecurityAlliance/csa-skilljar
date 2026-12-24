@@ -265,6 +265,18 @@ class SkilljarClient:
     def send_password_reset(self, *, student_id: str, domain: str) -> dict[str, Any]:
         return self._backend.send_password_reset(student_id=student_id, domain=domain)
 
+    def list_student_domains(self, **kw: Any) -> dict[str, Any]:
+        return self._backend.list_student_domains(**kw)
+
+    def add_student_domains(self, *, student_id: str, domain_ids: list[str]) -> dict[str, Any]:
+        return self._backend.add_student_domains(student_id=student_id, domain_ids=domain_ids)
+
+    def remove_student_domain(self, *, student_id: str, domain_id: str) -> dict[str, Any]:
+        return self._backend.remove_student_domain(student_id=student_id, domain_id=domain_id)
+
+    def list_audit_events(self, **kw: Any) -> dict[str, Any]:
+        return self._backend.list_audit_events(**kw)
+
     def list_groups(self, *, name: str | None = None, category_id: str | None = None,
                     cursor: str | None = None,
                     page_size: int | None = None) -> dict[str, Any]:

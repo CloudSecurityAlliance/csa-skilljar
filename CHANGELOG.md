@@ -11,6 +11,13 @@ All notable changes to this project are documented here. Format follows
   112. Nothing that worked has stopped working. `describe_capabilities` names what is left out and the setting for each.
 
 ### Added
+- **`list_audit_events`: who changed what in Skilljar** (#156), for any range of up to 90 days. Needs the `audit:read`
+  scope and the `admin` or `full` profile.
+- **`list_student_domains`, `add_student_domains`, `remove_student_domain`** (#156): which training sites a learner may
+  sign in to. Ending access is reversible.
+- **Lessons can be made from a web package** (SCORM, xAPI, AICC or HTML) (#156), with an optional fixed size. `get_lesson`
+  shows the package and size.
+- The new tools above follow Skilljar's published API document. **None has been run against real Skilljar.**
 - **Tools this install can never run are no longer listed** (#57). They cost context, and gave injected text something
   to aim at.
 - **`report_a_problem` says whether this version is the latest** and gives the upgrade command (#108). It asks PyPI only

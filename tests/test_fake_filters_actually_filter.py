@@ -41,7 +41,7 @@ NOT_A_FILTER = {"include"}
 
 #: A boolean cannot have an impossible value: both arms are meaningful. Tested separately by
 #: asserting the two arms PARTITION, which is the property that actually matters for them.
-BOOLEAN = {"active", "live", "is_inactive", "is_visible"}
+BOOLEAN = {"active", "live", "is_active", "is_inactive", "is_visible"}
 
 #: Required arguments a list method needs before any filter is reachable.
 REQUIRED = {
@@ -63,6 +63,12 @@ CONTAINERS = {"groups": [{"type": "groups", "id": "g1", "attributes": {"name": "
 #: `test_every_filter_has_a_non_empty_baseline` is what stops it rotting: a collection that
 #: stops being seeded fails there by name instead of quietly making its filters untestable.
 SEED: dict[str, list[dict]] = {
+    "audit_events": [{"type": "audit-events", "id": "ae1", "attributes": {
+        "channel": "mcp", "user": {"id": "u1", "username": "staff@example.org"},
+        "client": {"id": None, "name": None}, "action": "update",
+        "target": {"type": "course", "id": "t1", "display_name": "Zero Trust"},
+        "field": "title", "old_value": "Zero", "new_value": "Zero Trust",
+        "request_id": "r1", "endpoint": None, "created_at": "2026-02-01T00:00:00Z"}}],
     "groups": [{"type": "groups", "id": "g1", "attributes": {
         "name": "G", "rule_email_domains": []}}],
     "courses": [{"type": "courses", "id": "c1", "attributes": {
@@ -111,7 +117,7 @@ def impossible(name: str):
     """
     if name.endswith(("_gte", "_since")):
         return "2999-01-01T00:00:00Z"
-    if name.endswith("_lte"):
+    if name.endswith(("_lte", "_until")):
         return "1900-01-01T00:00:00Z"
     if name == "domains":
         return "no-such-domain"

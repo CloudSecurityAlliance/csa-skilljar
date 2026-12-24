@@ -40,6 +40,11 @@ BEYOND_PARITY = {
     "list_oauth_scopes", "revoke_refresh_token",
 }
 
+# In Skilljar's v2 API since December 2026, and not in its server's captured registry. Not
+# credential tools, so each names the gate it was deliberately given.
+NEWER_V2 = {"list_audit_events": "audit.read", "list_student_domains": "people.read",
+            "add_student_domains": "people.write", "remove_student_domain": "people.write"}
+
 # Served by Skilljar's v1 API, which the official server does not touch at all. Kept
 # separate from BEYOND_PARITY because the risk differs: these drift with a DIFFERENT
 # API, on a different auth scheme and a different envelope.
@@ -59,7 +64,7 @@ V1_ONLY = {"find_learner", "list_learner_progress", "get_learner_progress",
            "list_ilt_sessions", "list_vilt_session_events", "list_vilt_registrations", "list_ilt_instructors",
            "list_labels", "list_tags", "list_course_labels", "list_group_categories"}
 
-OURS = SERVER_MANAGEMENT | BEYOND_PARITY | V1_ONLY
+OURS = SERVER_MANAGEMENT | BEYOND_PARITY | V1_ONLY | set(NEWER_V2)
 
 
 def registered():
@@ -115,6 +120,11 @@ def test_beyond_parity_tools_are_all_admin_gated():
     not_admin = sorted(n for n in BEYOND_PARITY
                        if P._GATES.get(n) != "admin.credentials")
     assert not not_admin, f"beyond-parity tools outside the admin gate: {not_admin}"
+
+
+def test_newer_v2_tools_keep_the_gate_they_were_given():
+    from csa_skilljar import policy as P
+    assert {n: P._GATES[n] for n in NEWER_V2} == NEWER_V2
 
 
 @pytest.mark.parametrize("name", sorted(OFFICIAL))

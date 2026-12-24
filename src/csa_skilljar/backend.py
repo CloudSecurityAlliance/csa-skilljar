@@ -6,6 +6,7 @@ returns the raw v2 JSON:API envelope - shaping belongs to the delivery layer, no
 from __future__ import annotations
 
 import copy
+from datetime import datetime
 from typing import Any, Protocol, runtime_checkable
 from urllib.parse import parse_qs, urlsplit
 
@@ -219,6 +220,21 @@ class Backend(Protocol):
 
     def send_password_reset(self, *, student_id: str, domain: str) -> Envelope: ...
 
+    def list_student_domains(self, *, student_id: str, is_active: bool | None = None,
+                             cursor: str | None = None,
+                             page_size: int | None = None) -> Envelope: ...
+
+    def add_student_domains(self, *, student_id: str,
+                            domain_ids: list[str]) -> Envelope: ...
+
+    def remove_student_domain(self, *, student_id: str, domain_id: str) -> Envelope: ...
+
+    def list_audit_events(self, *, channel: str | None = None, user_id: str | None = None,
+                          action: str | None = None, target_type: str | None = None,
+                          request_id: str | None = None, created_since: str | None = None,
+                          created_until: str | None = None, cursor: str | None = None,
+                          page_size: int | None = None) -> Envelope: ...
+
     def list_groups(self, *, name: str | None = None, category_id: str | None = None,
                     cursor: str | None = None, page_size: int | None = None) -> Envelope: ...
 
@@ -343,12 +359,15 @@ class FakeBackend:
                  published_courses: list[dict[str, Any]] | None = None,
                  domains: list[dict[str, Any]] | None = None,
                  web_packages: list[dict[str, Any]] | None = None,
-                 oauth_clients: list[dict[str, Any]] | None = None) -> None:
+                 oauth_clients: list[dict[str, Any]] | None = None,
+                 audit_events: list[dict[str, Any]] | None = None) -> None:
         # DEEP copy. `list(rows)` copies the list but shares every row dict, so an
         # update through the fake silently rewrites the caller's fixture - which it did:
         # a module-level ROWS constant was mutated to "Renamed" by one test and broke a
         # different one. A double that mutates its input is a trap, not a double.
         self._courses = copy.deepcopy(list(courses or []))
+        self._audit_events = copy.deepcopy(list(audit_events or []))
+        self._student_domains: dict[tuple[str, str], dict[str, Any]] = {}
         self._lessons = copy.deepcopy(list(lessons or []))
         self._quizzes = copy.deepcopy(list(quizzes or []))
         self._questions = copy.deepcopy(list(questions or []))
@@ -520,6 +539,12 @@ class FakeBackend:
                 data.append({"status": "error", "code": "not_found",
                              "detail": f"no lesson with id {lid}",
                              "source": {"pointer": f"/data/{i}/id"}})
+                continue
+            wrong = sorted({"web_package_id", "width_px", "height_px"} & set(item))
+            if wrong and row["attributes"].get("type") != "WEB_PACKAGE":
+                data.append({"status": "error", "code": "validation_error",
+                             "detail": f"{wrong[0]} is only for WEB_PACKAGE lessons",
+                             "source": {"pointer": f"/data/{i}/attributes/{wrong[0]}"}})
                 continue
             # content_items is a TRI-STATE: omitted leaves children alone, present
             # replaces them, present-and-empty deletes them all. The delivery layer
@@ -1092,6 +1117,70 @@ class FakeBackend:
         self.get_student(student_id=student_id)
         return {"data": {"type": "password-resets", "id": student_id,
                          "attributes": {"domain": domain}}}
+
+    def list_student_domains(self, *, student_id: str, is_active: bool | None = None,
+                             cursor: str | None = None,
+                             page_size: int | None = None) -> Envelope:
+        self.get_student(student_id=student_id)
+        rows = [r for (s, _d), r in self._student_domains.items() if s == student_id
+                and (is_active is None or r["attributes"]["active"] is is_active)]
+        return self._page(rows, cursor, page_size,
+                          f"/v2/students/{student_id}/relationships/domain-memberships/")
+
+    def add_student_domains(self, *, student_id: str, domain_ids: list[str]) -> Envelope:
+        self.get_student(student_id=student_id)
+        known = {d.get("id") for d in self._domains}
+        data: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for i, domain_id in enumerate(domain_ids):
+            code = ("duplicate_in_batch" if domain_id in seen
+                    else "not_found" if domain_id not in known else None)
+            seen.add(domain_id)
+            if code:
+                data.append({"status": "error", "code": code, "detail": f"{domain_id}: {code}",
+                             "source": {"pointer": f"/data/{i}/id"}})
+                continue
+            # Adding again switches an ended membership back on, on the same row.
+            row = self._student_domains.setdefault((student_id, domain_id), {
+                "type": "domain-memberships", "id": f"dm{len(self._student_domains) + 1}",
+                "attributes": {"created_at": "2026-01-01T00:00:00Z",
+                               "modified_at": "2026-01-01T00:00:00Z"},
+                "relationships": {"domain": {"data": {"type": "domains", "id": domain_id}}}})
+            row["attributes"] |= {"active": True, "expires_at": None}
+            data.append({"status": "succeeded", "id": row["id"], "result": row})
+        return self._batch(data)
+
+    def remove_student_domain(self, *, student_id: str, domain_id: str) -> Envelope:
+        row = self._student_domains.get((student_id, domain_id))
+        if row is None:
+            raise exc.NotFoundError(f"no membership of {domain_id} for student {student_id}")
+        if row["attributes"]["active"]:
+            row["attributes"] |= {"active": False, "expires_at": "2026-01-02T00:00:00Z",
+                                  "modified_at": "2026-01-02T00:00:00Z"}
+        return {"data": {"type": "domains", "id": domain_id}}
+
+    def list_audit_events(self, *, channel: str | None = None, user_id: str | None = None,
+                          action: str | None = None, target_type: str | None = None,
+                          request_id: str | None = None, created_since: str | None = None,
+                          created_until: str | None = None, cursor: str | None = None,
+                          page_size: int | None = None) -> Envelope:
+        def at(value: str) -> datetime:
+            return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+        def keep(a: dict[str, Any]) -> bool:
+            return all((channel is None or a.get("channel") == channel,
+                        user_id is None or a["user"]["id"] == user_id,
+                        action is None or a["action"] == action,
+                        target_type is None or a["target"]["type"] == target_type,
+                        request_id is None or a.get("request_id") == request_id,
+                        created_since is None or at(a["created_at"]) >= at(created_since),
+                        created_until is None or at(a["created_at"]) <= at(created_until)))
+        # Newest first, like Skilljar. Its default of the last 90 days is not imitated: the
+        # events here have fixed dates and would drop out of the tests one day.
+        rows = sorted(self._audit_events, reverse=True,
+                      key=lambda r: at(r["attributes"].get("created_at", "2000-01-01T00:00Z")))
+        return self._page([r for r in rows if keep(r["attributes"])],
+                          cursor, page_size, "/v2/audit-events/")
 
     # --- groups ----------------------------------------------------------------------
 
@@ -2075,6 +2164,42 @@ class V2Backend:
                           {}, template="/v2/students/{id}/send-password-reset/",
                           params={"domain": domain},
                           no_content={"data": {"type": "students", "id": student_id}})
+
+    _STUDENT_DOMAINS = "/v2/students/{id}/relationships/domain-memberships/"
+
+    def list_student_domains(self, *, student_id: str, is_active: bool | None = None,
+                             cursor: str | None = None,
+                             page_size: int | None = None) -> Envelope:
+        return self._get(
+            f"/v2/students/{student_id}/relationships/domain-memberships/",
+            {"filter[active]": None if is_active is None else str(is_active).lower(),
+             "page[cursor]": cursor,
+             "page[size]": page_size if page_size is None else str(page_size)},
+            template=self._STUDENT_DOMAINS)
+
+    def add_student_domains(self, *, student_id: str, domain_ids: list[str]) -> Envelope:
+        return self._send(
+            "POST", f"/v2/students/{student_id}/relationships/domain-memberships/",
+            {"data": [{"type": "domains", "id": d} for d in domain_ids]},
+            template=self._STUDENT_DOMAINS)
+
+    def remove_student_domain(self, *, student_id: str, domain_id: str) -> Envelope:
+        return self._delete_one(
+            f"/v2/students/{student_id}/relationships/domain-memberships/{domain_id}",
+            template=self._STUDENT_DOMAINS + "{domain_id}", kind="domains",
+            resource_id=domain_id)
+
+    def list_audit_events(self, *, channel: str | None = None, user_id: str | None = None,
+                          action: str | None = None, target_type: str | None = None,
+                          request_id: str | None = None, created_since: str | None = None,
+                          created_until: str | None = None, cursor: str | None = None,
+                          page_size: int | None = None) -> Envelope:
+        return self._get("/v2/audit-events/", {
+            "filter[channel]": channel, "filter[user.id]": user_id,
+            "filter[action]": action, "filter[target_type]": target_type,
+            "filter[request_id]": request_id, "filter[created_gte]": created_since,
+            "filter[created_lte]": created_until, "page[cursor]": cursor,
+            "page[size]": page_size if page_size is None else str(page_size)})
 
     # --- groups ----------------------------------------------------------------------
 

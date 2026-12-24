@@ -72,6 +72,9 @@ def backend():
                   "attributes": {"name": f"d{i}.example", "access": "PUBLIC"}}
                  for i in range(N)],
         web_packages=rows("web-packages", N, state="READY"),
+        audit_events=[{"type": "audit-events", "id": f"ae{i}", "attributes": {
+            "user": {}, "client": {}, "target": {}, "action": "update",
+            "created_at": "2026-01-01T00:00:00Z"}} for i in range(N)],
     )
 
 
@@ -127,6 +130,7 @@ def tools():
     # so the fixture has to make them the same way a caller would.
     fns["add_visibility_overrides"](
         id="g0", overrides=[{"published_course_id": f"pc{i}"} for i in range(N)])
+    fns["add_student_domains"](student_id="s0", domain_ids=[f"d{i}" for i in range(N)])
     return fns, fake
 
 
@@ -146,6 +150,8 @@ PAGINATED = {
     "list_published_courses": ("published_courses", {}),
     "list_domains": ("domains", {}),
     "list_visibility_overrides": ("overrides", {"id": "g0"}),
+    "list_student_domains": ("domains", {"student_id": "s0"}),
+    "list_audit_events": ("events", {}),
 }
 
 # Deliberately not paginated upstream, so they must NOT grow paging arguments.

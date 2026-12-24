@@ -21,10 +21,13 @@ from .._schemas import (
     DeactivateOut,
     PasswordOut,
     PasswordResetOut,
+    StudentDomainListOut,
+    StudentDomainOut,
+    StudentDomainRemovedOut,
     StudentListOut,
     StudentOut,
 )
-from ._base import DESTRUCTIVE, READ, WRITE, translate_errors
+from ._base import DESTRUCTIVE, IDEMPOTENT_WRITE, READ, WRITE, translate_errors
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _MAX_NAME = 50
@@ -47,6 +50,15 @@ def _batch_out(envelope: dict[str, Any]) -> BatchResultOut:
     return {"total": parsed["total"], "succeeded": len(parsed["succeeded"]),
             "failed": parsed["failed"],
             "ids": [s.get("id", "") for s in parsed["succeeded"]], "note": _BATCH_NOTE}
+
+
+def _membership(row: dict[str, Any]) -> StudentDomainOut:
+    attrs = row.get("attributes", {})
+    domain = row.get("relationships", {}).get("domain", {}).get("data") or {}
+    kept = {k: attrs[k] for k in ("active", "expires_at", "created_at", "modified_at")
+            if k in attrs}
+    return cast(StudentDomainOut, {"id": row.get("id", ""),
+                                   "domain_id": domain.get("id", ""), **kept})
 
 
 def _flatten(row: dict[str, Any]) -> StudentOut:
@@ -241,6 +253,71 @@ def register_student_tools(app: MCPServer,
         return {"id": row.get("id", id), "deactivated": True,
                 "note": "Reversible: reactivate with update_students and is_inactive "
                         "false. Enrollments were not changed."}
+
+    @app.tool(annotations=READ)
+    @translate_errors
+    def list_student_domains(student_id: str, filter_is_active: bool | None = None,
+                             page_cursor: str | None = None,
+                             page_size: int | None = None) -> StudentDomainListOut:
+        """Which training sites (domains) a learner may sign in to.
+
+        `student_id` is the Skilljar learner id. Each row gives the `domain_id`, whether the
+        membership is `active`, and when it `expires_at` (null means it does not expire).
+        Use `get_domain` for the site's name.
+
+        ENDED MEMBERSHIPS ARE INCLUDED. Pass `filter_is_active=true` for the sites they can
+        use now, or read `active` on each row.
+
+        Returns one page; continue with `next_cursor` while `has_more` is true. Requires
+        the `students:read` OAuth scope.
+        """
+        env = get_client().list_student_domains(
+            student_id=student_id, is_active=filter_is_active, cursor=page_cursor,
+            page_size=page_size)
+        out: StudentDomainListOut = {"domains": [_membership(r) for r in env.get("data", [])],
+                                     "has_more": bool(env.get("has_more"))}
+        if env.get("next_cursor"):
+            out["next_cursor"] = env["next_cursor"]
+        return out
+
+    @app.tool(annotations=IDEMPOTENT_WRITE)
+    @translate_errors
+    def add_student_domains(student_id: str, domain_ids: list[str]) -> BatchResultOut:
+        """Give a learner access to one or more training sites (domains).
+
+        `student_id` is the Skilljar learner id. `domain_ids` come from `list_domains`: ids,
+        not hostnames. Adding a site they
+        already have changes nothing, and adding one that was removed switches it back on.
+
+        This gives access to the SITE. It enrolls them in no course; use
+        `bulk_enroll_students` for that.
+
+        Rows are processed independently: check `failed` before reporting success. `ids` are
+        membership ids, not domain ids. Requires the `students:write` OAuth scope.
+
+        Not yet checked against live Skilljar, including whether it emails the learner.
+        """
+        if not domain_ids or not all(d.strip() for d in domain_ids):
+            raise ValueError("domain_ids needs at least one domain id, from list_domains")
+        return _batch_out(get_client().add_student_domains(
+            student_id=student_id, domain_ids=domain_ids))
+
+    @app.tool(annotations=DESTRUCTIVE)
+    @translate_errors
+    def remove_student_domain(student_id: str, domain_id: str) -> StudentDomainRemovedOut:
+        """End a learner's access to one training site (domain). This is REVERSIBLE.
+
+        `student_id` is the Skilljar learner id and `domain_id` comes from `list_domains`.
+        The membership is switched off, not deleted; `add_student_domains` switches it back
+        on. Their account and their other sites are unchanged. To stop them using Skilljar
+        altogether, use `deactivate_student`.
+
+        A learner, site or membership that does not exist is reported as not found.
+        Requires the `students:write` OAuth scope. Not yet checked against live Skilljar.
+        """
+        get_client().remove_student_domain(student_id=student_id, domain_id=domain_id)
+        return {"student_id": student_id, "domain_id": domain_id,
+                "note": "Access to this site has ended. add_student_domains restores it."}
 
     @app.tool(annotations=DESTRUCTIVE)
     @translate_errors

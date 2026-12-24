@@ -29,6 +29,10 @@ EXERCISE = {
     "describe_capabilities": {},
     "report_a_problem": {"what_happened": "nothing, this is a test"},
     "list_courses": {},
+    "list_audit_events": {},
+    "list_student_domains": {"student_id": "s1"},
+    "add_student_domains": {"student_id": "s1", "domain_ids": ["d1"]},
+    "remove_student_domain": {"student_id": "s1", "domain_id": "d1"},
     "get_course": {"id": "c1"},
     "list_lessons": {},
     "get_lesson": {"id": "l1"},
@@ -228,15 +232,16 @@ def build(profile="full", env=None):
     # covered in test_policy.py.
     policy = Policy.from_profile(profile, may_contact_people=True,
                                  orange_allowed=P.ORANGE_TOOLS)
-    client = SkilljarClient(PolicyBackend(
-        FakeBackend(courses=ROWS, lessons=LESSON_ROWS, quizzes=QUIZ_ROWS,
-                    questions=QUESTION_ROWS, question_banks=BANK_ROWS,
-                    enrollments=ENROLMENT_ROWS, certificates=CERT_ROWS,
-                    students=STUDENT_ROWS, groups=GROUP_ROWS,
-                    signup_field_values=SIGNUP_VALUE_ROWS,
-                    published_courses=PUBLISHED_ROWS, domains=DOMAIN_ROWS,
-                    web_packages=WEB_PACKAGE_ROWS, oauth_clients=OAUTH_CLIENT_ROWS),
-        policy),
+    fake = FakeBackend(courses=ROWS, lessons=LESSON_ROWS, quizzes=QUIZ_ROWS,
+                       questions=QUESTION_ROWS, question_banks=BANK_ROWS,
+                       enrollments=ENROLMENT_ROWS, certificates=CERT_ROWS,
+                       students=STUDENT_ROWS, groups=GROUP_ROWS,
+                       signup_field_values=SIGNUP_VALUE_ROWS,
+                       published_courses=PUBLISHED_ROWS, domains=DOMAIN_ROWS,
+                       web_packages=WEB_PACKAGE_ROWS, oauth_clients=OAUTH_CLIENT_ROWS)
+    # Exists only once added, so remove_student_domain needs it made first.
+    fake.add_student_domains(student_id="s1", domain_ids=["d1"])
+    client = SkilljarClient(PolicyBackend(fake, policy),
         # Since Block 11 a client carries BOTH backends, policy-wrapped with the same
         # policy. The protocol suite exercises every registered tool, and three of them
         # are served by v1.
