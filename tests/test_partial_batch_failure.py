@@ -141,10 +141,10 @@ def test_a_bad_item_becomes_an_error_entry_rather_than_an_exception(
         f"answers per item, so a caller cannot line the results up against what it sent")
 
     failed = data[bad_index]
-    assert failed["status"] == "error"
-    assert failed["code"] == code
-    assert f"/data/{bad_index}" in failed["source"]["pointer"], (
-        f"the error does not say WHICH item failed: {failed['source']}")
+    assert failed["status"] == "failed"
+    assert failed["error"]["code"] == code
+    assert f"/data/{bad_index}" in failed["error"]["source"]["pointer"], (
+        f"the error does not say WHICH item failed: {failed}")
 
 
 @pytest.mark.parametrize("method, build, bad_index, code",
@@ -154,7 +154,7 @@ def test_the_detail_names_the_offending_value(method, build, bad_index, code):
     the address they sent turns the report into the fix."""
     backend = FakeBackend()
     data = entries(getattr(backend, method)(**build(backend)))
-    detail = data[bad_index]["detail"]
+    detail = data[bad_index]["error"]["detail"]
 
     assert detail and detail.strip(), f"{method} produced an error with an empty detail"
     assert detail.lower() != "invalid input"
@@ -174,7 +174,7 @@ def test_the_good_items_in_the_batch_still_succeed(method, build, bad_index, cod
 
     good = [d for i, d in enumerate(data) if i != bad_index]
     assert good, "the case is pointless without a good item to preserve"
-    assert all(d["status"] != "error" for d in good), (
+    assert all(d["status"] in ("succeeded", "deleted") for d in good), (
         f"{method} discarded the valid items alongside the invalid one: {data}")
     assert all(d.get("id") for d in good), "a successful entry must carry the id it created"
 
@@ -212,4 +212,4 @@ def test_a_missing_CONTAINER_raises_while_a_bad_ITEM_does_not():
 
     gid = backend.create_groups(items=[{"name": "G"}])["data"][0]["id"]
     data = backend.add_group_memberships(group_id=gid, student_ids=["s1", "s1"])["data"]
-    assert [d["status"] for d in data] == ["created", "error"]
+    assert [d["status"] for d in data] == ["succeeded", "failed"]

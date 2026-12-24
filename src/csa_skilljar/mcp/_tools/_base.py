@@ -113,6 +113,9 @@ def translate_errors[F: Callable[..., Any]](fn: F) -> F:
             raise ToolError(_untrusted.neutralise(f"refused: {e}")) from e
         except exc.ApiError as e:
             raise ToolError(_untrusted.neutralise(f"Skilljar rejected the request: {e}")) from e
+        except exc.ResultUnknownError as e:
+            # Not "rejected the request": the change may have been made.
+            raise ToolError(_untrusted.neutralise(str(e))) from e
         except exc.SkilljarError as e:
             # Backstop. A new SkilljarError subclass with no clause of its own would
             # otherwise become an UnexpectedToolError with the message DISCARDED, and

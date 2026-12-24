@@ -71,7 +71,7 @@ def test_a_read_is_repeated_and_a_write_never_is(slept, status):
     V2Backend(Creds(), http=reads).get_course(course_id="c1")
     assert reads.calls == 2
     writes = Http(limited(status=status), OK)
-    with pytest.raises(exc.ApiError):
+    with pytest.raises(exc.ApiError if status == 429 else exc.ResultUnknownError):
         V2Backend(Creds(), http=writes).create_courses(items=[{"title": "x"}])
     assert writes.calls == 1
 
@@ -160,5 +160,5 @@ def test_a_sign_up_call_reports_the_wait_too(slept):
     class Post:
         def post(self, *a, **k):
             return limited("120", 503)
-    with pytest.raises(exc.ApiError, match="120 seconds"):
+    with pytest.raises(exc.ResultUnknownError, match="120 seconds"):
         V2Backend(Creds(), http=Post()).revoke_refresh_token(token="t")

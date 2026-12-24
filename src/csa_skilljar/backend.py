@@ -61,29 +61,44 @@ def parse_batch(envelope: Envelope) -> dict[str, Any]:
     request. Preserving that split is the point: a caller told only "the batch failed"
     cannot tell which forty-nine rows landed.
 
-    The `succeeded + failed == total` invariant is CHECKED, not trusted. Skilljar
-    enforces it server-side, so a mismatch means we are misreading the envelope - and
-    reporting a confidently wrong count is worse than raising.
+    A rejected row is `{"status": "failed", "error": {"code", "detail", "source"}}`. This
+    read `"status": "error"` until #160, so every rejected row was reported as a success.
+
+    BOTH counts are CHECKED against Skilljar's summary, not trusted. Checking only the total
+    is what let #160 through: a rejected row counted as a success still adds up. A mismatch
+    means we are misreading the envelope, and a confidently wrong count is worse than raising.
     """
     summary = envelope.get("summary")
     if not isinstance(summary, dict):
-        raise ValueError("batch response carried no summary; this is not a 207 envelope")
-    total = int(summary.get("total", 0))
+        raise exc.ResultUnknownError(
+            "Skilljar's answer to this batch carried no summary, so the result is UNKNOWN. The "
+            "changes may have been made. Look before trying again.")
+    total = summary.get("total")
     succeeded: list[dict[str, Any]] = []
     failed: list[dict[str, Any]] = []
-    for item in envelope.get("data", []):
-        if item.get("status") == "error":
-            failed.append({
-                "code": item.get("code", "unknown"),
-                "detail": item.get("detail", ""),
-                "pointer": (item.get("source") or {}).get("pointer", ""),
-            })
-        else:
-            succeeded.append(item)
-    if len(succeeded) + len(failed) != total:
-        raise ValueError(
-            f"batch summary disagrees with its own data: summary total={total} but "
-            f"{len(succeeded)} succeeded + {len(failed)} failed were present")
+    for item in envelope.get("data") or []:
+        item = item if isinstance(item, dict) else {"status": "unreadable"}
+        # Named successes only, so a status we have never seen is not reported as one. The
+        # document gives `status` a default, so a row may also leave it out.
+        error = item.get("error") or {}
+        if item.get("status", "failed" if error else "succeeded") in ("succeeded", "deleted"):
+            # The id beside the status is optional; the one in the resource is not.
+            succeeded.append({**item, "id": item.get("id") or
+                              (item.get("result") or {}).get("id") or ""})
+            continue
+        failed.append({
+            "code": error.get("code") or "unknown",
+            "detail": error.get("detail") or "",
+            "pointer": (error.get("source") or {}).get("pointer") or "",
+            **({"id": item["id"]} if item.get("id") else {}),
+        })
+    counted = (len(succeeded) + len(failed), len(succeeded), len(failed))
+    claimed = (total, summary.get("succeeded"), summary.get("failed"))
+    if counted != claimed:
+        raise exc.ResultUnknownError(
+            "Skilljar's answer to this batch disagrees with itself, so the result is UNKNOWN: "
+            f"its summary says total, succeeded, failed = {claimed}, and its rows say "
+            f"{counted}. The changes may have been made. Look before trying again.")
     return {"succeeded": succeeded, "failed": failed, "total": total}
 
 
@@ -418,8 +433,23 @@ class FakeBackend:
         raise exc.NotFoundError(f"no lesson with id {lesson_id}")
 
     @staticmethod
-    def _batch(data: list[dict[str, Any]]) -> Envelope:
-        failed = sum(1 for d in data if d.get("status") == "error")
+    def _batch(rows: list[dict[str, Any]]) -> Envelope:
+        """The envelope as Skilljar's API document describes it.
+
+        The methods here write a short form (`created`, `bound`, `error` with its reason
+        beside it). Sending that short form out is how the fake came to agree with a parser
+        that misread every rejected row (#160).
+        """
+        data: list[dict[str, Any]] = []
+        for row in rows:
+            if row["status"] == "error":
+                data.append({"status": "failed", "error": {
+                    k: row[k] for k in ("code", "detail", "source") if k in row}})
+            else:
+                gone = row["status"] == "deleted"
+                data.append({"status": "deleted", "id": row["id"]} if gone else
+                            {"result": {"id": row["id"]}, **row, "status": "succeeded"})
+        failed = sum(1 for d in data if d["status"] == "failed")
         return {"data": data, "summary": {"total": len(data),
                                           "succeeded": len(data) - failed, "failed": failed}}
 
@@ -757,7 +787,7 @@ class FakeBackend:
                 defaults = {"order": max(existing, default=0) + 10,
                             "randomize_questions": False, "limit_question_count": 0}
                 self._assignments[key] = {**defaults, **supplied}
-            data.append({"status": "bound", "id": bank})
+            data.append({"status": "bound", "id": f"qba-{bank}"})
         return self._batch(data)
 
     def update_bank_assignments(self, *, quiz_id: str,
@@ -782,7 +812,7 @@ class FakeBackend:
             # An empty attribute set is a NO-OP SUCCESS, not an error.
             self._assignments[key].update(
                 {k: v for k, v in attrs.items() if k != "question_bank_id"})
-            data.append({"status": "updated", "id": bank})
+            data.append({"status": "updated", "id": f"qba-{bank}"})
         return self._batch(data)
 
     def unbind_banks(self, *, quiz_id: str, items: list[dict[str, Any]]) -> Envelope:
@@ -1163,7 +1193,9 @@ class FakeBackend:
             # Idempotent: an existing member succeeds. There is no already_a_member code.
             if sid not in members:
                 members.append(sid)
-            data.append({"status": "created", "id": sid})
+            # The row's id is the MEMBERSHIP's. The learner is in the attributes.
+            data.append({"status": "created", "id": f"gm-{sid}", "result": {
+                "id": f"gm-{sid}", "attributes": {"student_id": sid}}})
         return self._batch(data)
 
     def remove_group_memberships(self, *, group_id: str,
@@ -1608,6 +1640,14 @@ class FakeBackend:
 
 # v2 documents a 406 for a caller whose Accept rules out its own type.
 _ACCEPT = "application/vnd.api+json, application/json"
+# A lost answer, an unreadable one, or a server error does not mean the change was not made.
+def _maybe_done(what: object) -> exc.ResultUnknownError:
+    # The waiting advice ends in "then try again", which is wrong for a change.
+    said = str(what).removesuffix(".").removesuffix(", then try again")
+    return exc.ResultUnknownError(
+        f"{said}. The change may have been made. Look before trying again.")
+
+
 # A stop for `_get_all`. At 100 rows a page this is 20,000 rows, for lists that hold tens.
 _MAX_PAGES = 200
 
@@ -1652,11 +1692,18 @@ class V2Backend:
             sent.update(headers or {})
             r = self._http.request(method, f"{self._base}{path}", json=body, headers=sent,
                                    **extra)
+        except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as e:
+            raise exc.ApiError(f"could not reach Skilljar, so nothing was sent: {e}") from e
         except httpx.HTTPError as e:
-            raise exc.ApiError(f"could not reach Skilljar: {e}") from e
-        if r.status_code == 204 and no_content is not None:
+            raise _maybe_done(f"the connection to Skilljar failed ({e})") from e
+        if no_content is not None and r.status_code in (202, 204) and not r.content:
             return no_content
-        return self._receive(r, spec_path)
+        try:
+            return self._receive(r, spec_path)
+        except exc.ApiError as e:
+            if r.status_code < 300 or r.status_code >= 500:
+                raise _maybe_done(e) from e
+            raise
 
     def _check_scope(self, method: str, spec_path: str) -> None:
         # ZD-2: an unknown path must not look like "declared, needs no scope". Without
@@ -2008,6 +2055,7 @@ class V2Backend:
         """The ONLY call that sends X-Confirm-Destructive. See `_send`."""
         return self._send("POST", f"/v2/students/{student_id}/anonymize/", {},
                           template="/v2/students/{id}/anonymize/",
+                          no_content={"data": {"type": "students", "id": student_id}},
                           headers={"X-Confirm-Destructive": "true"})
 
     def deactivate_student(self, *, student_id: str) -> Envelope:
@@ -2018,13 +2066,15 @@ class V2Backend:
         return self._send("POST", f"/v2/students/{student_id}/set-password/",
                           {"data": {"type": "password-sets",
                                     "attributes": {"password": password}}},
-                          template="/v2/students/{id}/set-password/")
+                          template="/v2/students/{id}/set-password/",
+                          no_content={"data": {"type": "students", "id": student_id}})
 
     def send_password_reset(self, *, student_id: str, domain: str) -> Envelope:
         return self._send("POST",
                           f"/v2/students/{student_id}/send-password-reset/",
                           {}, template="/v2/students/{id}/send-password-reset/",
-                          params={"domain": domain})
+                          params={"domain": domain},
+                          no_content={"data": {"type": "students", "id": student_id}})
 
     # --- groups ----------------------------------------------------------------------
 
@@ -2260,9 +2310,14 @@ class V2Backend:
             r = self._http.post(f"{self._base}{spec_path}", json=body,
                                 headers={"Accept": "application/json",
                                          "Content-Type": "application/json"})
+        except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as e:
+            raise exc.ApiError(f"could not reach Skilljar, so nothing was sent: {e}") from e
         except httpx.HTTPError as e:
-            raise exc.ApiError(f"could not reach Skilljar: {e}") from e
-        if wait := _http.wait_message(r):
+            raise _maybe_done(f"the connection to Skilljar failed ({e})") from e
+        wait = _http.wait_message(r)
+        if r.status_code >= 500:
+            raise _maybe_done(wait or f"{spec_path} returned HTTP {r.status_code}")
+        if wait:
             raise exc.ApiError(wait, status=r.status_code)
         try:
             payload = r.json()
@@ -2271,11 +2326,17 @@ class V2Backend:
             # content), so an unparseable body is only an error when the status is not
             # a success. Treating every non-JSON 200 as a failure would make every
             # successful revocation look broken.
-            if 200 <= r.status_code < 300:
+            if 200 <= r.status_code < 300 and not r.content and spec_path == "/v2/auth/revoke":
                 return {"data": {"type": "acknowledgement", "id": spec_path}}
+            if 200 <= r.status_code < 300:
+                raise _maybe_done(f"{spec_path} returned HTTP {r.status_code} with an "
+                                  "unreadable body") from e
             raise exc.ApiError(
                 f"{spec_path} returned HTTP {r.status_code} with a non-JSON body",
                 status=r.status_code) from e
+        if not isinstance(payload, dict) and r.status_code < 300:
+            raise _maybe_done(f"{spec_path} returned HTTP {r.status_code} with an "
+                              "unreadable body")
         if not isinstance(payload, dict):
             raise exc.ApiError(
                 f"{spec_path} returned HTTP {r.status_code} with a "

@@ -72,13 +72,13 @@ def _batch_out(envelope: dict[str, Any]) -> BatchResultOut:
 
 def _flatten_pc(row: dict[str, Any]) -> PublishedCourseOut:
     attrs = row.get("attributes", {})
-    rels = row.get("relationships", {})
+    rels = row.get("relationships") or {}
     out: dict[str, Any] = {"id": row.get("id", "")}
     for key in _PC_KEYS:
         if key in attrs:
             out[key] = attrs[key]
     for rel_name, out_name in (("course", "course_id"), ("domain", "domain_id")):
-        rel_id = rels.get(rel_name, {}).get("data", {}).get("id")
+        rel_id = ((rels.get(rel_name) or {}).get("data") or {}).get("id")
         if rel_id:
             out[out_name] = rel_id
     return cast(PublishedCourseOut, out)

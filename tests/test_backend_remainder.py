@@ -177,5 +177,9 @@ class TestTheUnauthenticatedEndpoint:
         caller something it cannot read a credential out of."""
         respx.post(REGISTER).mock(return_value=httpx.Response(200, json=["not", "an", "object"]))
 
-        with pytest.raises(exc.ApiError):
+        with pytest.raises(exc.ResultUnknownError):
+            backend().register_oauth_client(client_name="agent")
+
+        respx.post(REGISTER).mock(return_value=httpx.Response(400, json=["refused"]))
+        with pytest.raises(exc.ApiError, match="HTTP 400"):
             backend().register_oauth_client(client_name="agent")

@@ -172,5 +172,5 @@ def test_a_204_delete_is_a_success_that_names_the_resource(path, scope, call):
 @respx.mock
 def test_an_empty_200_is_still_an_error():
     respx.delete(f"{BASE}/v2/web-packages/x1").mock(return_value=httpx.Response(200))
-    with pytest.raises(exc.ApiError, match="not JSON"):
+    with pytest.raises(exc.ResultUnknownError, match="not JSON"):
         backend("web-packages:write").delete_web_package(web_package_id="x1")

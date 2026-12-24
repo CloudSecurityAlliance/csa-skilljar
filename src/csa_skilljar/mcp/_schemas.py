@@ -99,15 +99,16 @@ class LessonDetailOut(TypedDict):
     course_id: NotRequired[str]
     order: NotRequired[int]
     description_html: NotRequired[str]
-    content_html: NotRequired[str]
-    quiz_id: NotRequired[str]
-    content_items: NotRequired[list[dict[str, Any]]]
+    content_html: NotRequired[str | None]
+    quiz_id: NotRequired[str | None]
+    content_items: NotRequired[list[dict[str, Any]] | None]
     external_id: NotRequired[str]
     created_at: NotRequired[str]
     modified_at: NotRequired[str]
 
 
 class BatchFailureOut(TypedDict):
+    id: NotRequired[str]        # when Skilljar says which record it was
     code: str
     detail: str
     pointer: str
@@ -143,13 +144,13 @@ class QuizDetailOut(TypedDict):
     passing_percentage_correct: NotRequired[int]
     max_attempts: NotRequired[int]
     limit_question_count: NotRequired[int]
-    time_limit_seconds: NotRequired[int]
+    time_limit_seconds: NotRequired[int | None]
     randomize_questions: NotRequired[bool]
     randomize_answers: NotRequired[bool]
     require_correct_response: NotRequired[bool]
     show_question_feedback: NotRequired[bool]
     show_results_on_failure: NotRequired[bool]
-    skip_start_screen: NotRequired[bool]
+    skip_start_screen: NotRequired[bool | None]
     external_id: NotRequired[str]
     created_at: NotRequired[str]
     modified_at: NotRequired[str]
@@ -165,8 +166,8 @@ class QuestionOut(TypedDict):
     id: str
     question_html: str
     question_type: str
-    quiz_id: NotRequired[str]
-    question_bank_id: NotRequired[str]
+    quiz_id: NotRequired[str | None]
+    question_bank_id: NotRequired[str | None]
     order: NotRequired[int]
 
 
@@ -182,8 +183,8 @@ class QuestionDetailOut(TypedDict):
     question_html: str
     question_type: str
     answers: list[AnswerOut]
-    quiz_id: NotRequired[str]
-    question_bank_id: NotRequired[str]
+    quiz_id: NotRequired[str | None]
+    question_bank_id: NotRequired[str | None]
     order: NotRequired[int]
     correct_answer_feedback_html: NotRequired[str]
     incorrect_answer_feedback_html: NotRequired[str]
@@ -231,12 +232,12 @@ class EnrollmentOut(TypedDict):
     active: NotRequired[bool]
     progress_status: NotRequired[str]
     success_status: NotRequired[str]
-    score: NotRequired[int]
-    max_score: NotRequired[int]
+    score: NotRequired[int | None]
+    max_score: NotRequired[int | None]
     enrolled_at: NotRequired[str]
-    completed_at: NotRequired[str]
-    due_at: NotRequired[str]
-    expires_at: NotRequired[str]
+    completed_at: NotRequired[str | None]
+    due_at: NotRequired[str | None]
+    expires_at: NotRequired[str | None]
     has_certificate: NotRequired[bool]
     domain_name: NotRequired[str]
     channel: NotRequired[str]
@@ -254,7 +255,7 @@ class CertificateOut(TypedDict):
     id: str
     status: NotRequired[str]
     issued_at: NotRequired[str]
-    expires_at: NotRequired[str]
+    expires_at: NotRequired[str | None]
     code: NotRequired[str]
     score_as_percent: NotRequired[float | None]
 
@@ -274,7 +275,7 @@ class CourseAnalyticsOut(TypedDict):
 
 class RatingOut(TypedDict):
     rating: NotRequired[int]
-    feedback: NotRequired[str]
+    feedback: NotRequired[str | None]
     created_at: NotRequired[str]
 
 
@@ -496,19 +497,19 @@ class RevocationOut(TypedDict):
 
 
 class LearnerProgressOut(TypedDict):
-    published_course_id: str
+    published_course_id: str | None
     course_id: NotRequired[str]
-    course_title: NotRequired[str]
-    domain_name: NotRequired[str]
-    enrolled_at: NotRequired[str]
-    enrollment_id: NotRequired[str]
+    course_title: NotRequired[str | None]
+    domain_name: NotRequired[str | None]
+    enrolled_at: NotRequired[str | None]
+    enrollment_id: NotRequired[str | None]
     # v1-only: v2's enrolment carries no lesson counts at all.
-    completed_lesson_count: NotRequired[int]
-    completed_required_lesson_count: NotRequired[int]
-    lesson_count: NotRequired[int]
-    required_lesson_count: NotRequired[int]
-    credits_earned: NotRequired[str]
-    credit_unit_plural: NotRequired[str]
+    completed_lesson_count: NotRequired[int | None]
+    completed_required_lesson_count: NotRequired[int | None]
+    lesson_count: NotRequired[int | None]
+    required_lesson_count: NotRequired[int | None]
+    credits_earned: NotRequired[str | None]
+    credit_unit_plural: NotRequired[str | None]
     latest_activity: NotRequired[str | None]
     completed_at: NotRequired[str | None]
     score: NotRequired[int | None]
@@ -527,12 +528,12 @@ class LearnerProgressListOut(TypedDict):
 
 class LearnerOut(TypedDict):
     id: str
-    email: NotRequired[str]
-    first_name: NotRequired[str]
-    last_name: NotRequired[str]
-    signed_up_at: NotRequired[str]
-    registration_count: NotRequired[int]
-    completion_count: NotRequired[int]
+    email: NotRequired[str | None]
+    first_name: NotRequired[str | None]
+    last_name: NotRequired[str | None]
+    signed_up_at: NotRequired[str | None]
+    registration_count: NotRequired[int | None]
+    completion_count: NotRequired[int | None]
     latest_activity: NotRequired[str | None]
 
 
@@ -544,10 +545,10 @@ class LearnerListOut(TypedDict):
 
 class AssetOut(TypedDict):
     id: str
-    name: NotRequired[str]
-    asset_type: NotRequired[str]
-    embed_link_url: NotRequired[str]
-    sync_completion: NotRequired[bool]
+    name: NotRequired[str | None]
+    asset_type: NotRequired[str | None]
+    embed_link_url: NotRequired[str | None]
+    sync_completion: NotRequired[bool | None]
     # Detail view only. A presigned, expiring, credential-free download link - see
     # _tools/assets.py, and the egress note in SECURITY-RESOURCES.md.
     download_url: NotRequired[str]

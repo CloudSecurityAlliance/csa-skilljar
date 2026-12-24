@@ -308,4 +308,5 @@ def register_student_tools(app: MCPServer,
                 "let them decide.")
         get_client().send_password_reset(student_id=id, domain=domain)
         return {"id": id, "sent": True, "domain": domain,
-                "note": f"A reset email was sent to this learner for {domain}."}
+                "note": f"Skilljar accepted the request to email this learner a reset link for "
+                        f"{domain}. It does not confirm delivery."}
