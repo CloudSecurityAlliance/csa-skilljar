@@ -3,6 +3,7 @@ import inspect
 import pytest
 
 from csa_skilljar.backend import Backend, FakeBackend, V2Backend
+from csa_skilljar.v1backend import FakeV1Backend, V1Backend
 
 IMPLEMENTATIONS = [FakeBackend, V2Backend]
 
@@ -22,6 +23,32 @@ def test_implementation_matches_the_protocol_signature_for_signature(impl):
 def test_implementation_covers_every_protocol_method(impl):
     missing = {n for n in dir(Backend) if not n.startswith("_")} - set(dir(impl))
     assert not missing, f"{impl.__name__} is missing: {sorted(missing)}"
+
+
+def public(cls):
+    return {n for n in dir(cls) if not n.startswith("_")}
+
+
+# On the test double only, so a test can look at what a call changed.
+ONLY_ON_THE_FAKE = {FakeBackend: {"group_members", "KNOWN_MEMBERS"}, FakeV1Backend: set()}
+
+
+@pytest.mark.parametrize("impl", IMPLEMENTATIONS, ids=lambda c: c.__name__)
+def test_implementation_adds_nothing_the_protocol_lacks(impl):
+    """The gate, routing and overlap checks all walk the protocol, so a method missing from
+    it would escape every one of them (#60)."""
+    assert public(impl) - public(Backend) == ONLY_ON_THE_FAKE.get(impl, set())
+
+
+def test_the_v1_pair_agree_with_each_other():
+    """v1 has no protocol class, so its double is checked against the real one directly."""
+    assert public(FakeV1Backend) - public(V1Backend) == ONLY_ON_THE_FAKE[FakeV1Backend]
+    for name in public(V1Backend):
+        # Names, kinds and defaults. The double leaves its annotations off.
+        real, fake = ([(p.name, p.kind, p.default) for p in
+                       inspect.signature(getattr(c, name)).parameters.values()]
+                      for c in (V1Backend, FakeV1Backend))
+        assert real == fake, f"{name} drifted: {real} vs {fake}"
 
 
 def test_fake_returns_a_jsonapi_envelope():

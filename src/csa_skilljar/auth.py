@@ -141,9 +141,9 @@ class V2Credentials:
         """
         self.token()
         for key in ("scopes", "scope"):
-            if key not in self._claims:
+            raw = self._claims.get(key)
+            if raw is None:         # absent, or present and null: the token does not say
                 continue
-            raw = self._claims[key]
             if isinstance(raw, (list, tuple)):
                 return tuple(str(s) for s in raw if str(s))
             return tuple(s for s in str(raw).replace(",", " ").split() if s)

@@ -1,4 +1,11 @@
+import traceback
+
+import httpx
+import pytest
+import respx
+
 from csa_skilljar import exceptions as exc
+from csa_skilljar.auth import V2Credentials
 
 
 def test_hierarchy_roots_at_skilljar_error():
@@ -24,7 +31,16 @@ def test_api_error_carries_status():
     assert e.status == 503
 
 
-def test_repr_never_leaks_a_secret():
-    # A credential must never reach a log line via an exception repr.
-    e = exc.CredentialsRejected("v2 client rejected")
-    assert "secret" not in repr(e).lower()
+@respx.mock
+def test_a_refused_sign_in_does_not_repeat_the_credential():
+    """Through the real sign-in, with a refusal that echoes what was sent: a credential must
+    never reach a log line by way of an exception."""
+    ident, secret = "-".join(("my", "client")), "-".join(("sk", "live", "DEADBEEF"))
+    respx.post("https://api.skilljar.com/v2/auth/token").mock(
+        return_value=httpx.Response(401, text=f"bad client {ident} {secret}"))
+    with pytest.raises(exc.CredentialsRejected) as e:
+        V2Credentials(ident, secret).token()
+    # Joined above so the source line a traceback quotes does not contain either value.
+    shown = "".join(traceback.format_exception(e.value))
+    assert "Re-issue" in shown or "re-issue" in shown
+    assert ident not in shown and secret not in shown

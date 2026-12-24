@@ -18,24 +18,13 @@ catalogue.
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
 
 from mcp.server import MCPServer
 
 from ...client import SkilljarClient
 from .._schemas import CommerceListOut
+from . import _rows
 from ._base import READ, translate_errors
-
-
-def _out(page: dict[str, Any], requested: int | None, note: str) -> CommerceListOut:
-    out: CommerceListOut = {"rows": page["rows"], "note": note}
-    if page.get("total") is not None:
-        out["total"] = page["total"]
-    out["page"] = requested or 1
-    out["has_more"] = bool(page.get("has_more"))
-    if page.get("next_page") is not None:
-        out["next_page"] = page["next_page"]
-    return out
 
 
 def _size(n: int | None) -> int:
@@ -67,8 +56,8 @@ def register_taxonomy_tools(app: MCPServer,
         Requires `CSA_SKILLJAR_V1_API_KEY`, a separate credential from the v2 client.
         """
         got = get_client().list_labels(page=page, page_size=_size(page_size))
-        return _out(got, page, "Labels are INTERNAL - not shown to learners. Tags are "
-                               "the public ones.")
+        return _rows.page_out(got, page, "Labels are INTERNAL - not shown to learners. Tags are "
+                               "the public ones.", _rows.LABEL)
 
     @app.tool(annotations=READ)
     @translate_errors
@@ -84,8 +73,8 @@ def register_taxonomy_tools(app: MCPServer,
         Requires `CSA_SKILLJAR_V1_API_KEY`, a separate credential from the v2 client.
         """
         got = get_client().list_tags(page=page, page_size=_size(page_size))
-        return _out(got, page, "Tags are PUBLIC and carry a slug used in catalogue URLs. "
-                               "Labels are the internal ones.")
+        return _rows.page_out(got, page, "Tags are PUBLIC and carry a slug used in catalogue URLs. "
+                               "Labels are the internal ones.", _rows.TAG)
 
     @app.tool(annotations=READ)
     @translate_errors
@@ -103,8 +92,8 @@ def register_taxonomy_tools(app: MCPServer,
         if not course_id.strip():
             raise ValueError("course_id is required - the course, not a published course")
         got = get_client().list_course_labels(course_id=course_id)
-        return _out(got, None, "Labels attach to the COURSE, so they are the same on "
-                               "every domain it is published to.")
+        return _rows.page_out(got, None, "Labels attach to the COURSE, so they are the same on "
+                               "every domain it is published to.", _rows.COURSE_LABEL)
 
     @app.tool(annotations=READ)
     @translate_errors
@@ -119,5 +108,5 @@ def register_taxonomy_tools(app: MCPServer,
         Requires `CSA_SKILLJAR_V1_API_KEY`, a separate credential from the v2 client.
         """
         got = get_client().list_group_categories(page=page, page_size=_size(page_size))
-        return _out(got, page, "These categorise student GROUPS, not content. The ids "
-                               "feed list_groups' filter_category_id.")
+        return _rows.page_out(got, page, "These categorise student GROUPS, not content. The ids "
+                               "feed list_groups' filter_category_id.", _rows.GROUP_CATEGORY)

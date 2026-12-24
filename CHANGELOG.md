@@ -9,6 +9,26 @@ All notable changes to this project are documented here. Format follows
 ### Fixed
 - **The weekly probe no longer reports drift when a connection drops partway through an error response.** It retries,
   and says it could not check if every attempt fails.
+- **`check_access` no longer says the v1 key is "not currently needed"** (#63). The corrected guidance was written in
+  August and the tool never used it. It now also explains what each credential unlocks and where to get it.
+- **An install with only the v1 key works** (#63). Every tool used to refuse until the v2 credential was set too.
+- **A value given as an id can no longer change which address a request reaches** (#56). Ids may hold only letters,
+  digits and `. _ ~ -`; anything else is refused before a request is built, on both APIs. v1 also refuses any address
+  that is not on its own list, as v2 already did.
+- **`demonstration_plan` predicts refusals for tools whose name differs from the operation behind them** (#64), and
+  for tools whose credential is not set.
+- **A sign-in token with an empty (`null`) permission claim no longer blocks every call.**
+
+### Changed
+- **A read waits out a brief "slow down" or gateway error from Skilljar** (#70): up to three tries and 20 seconds, for
+  as long as Skilljar asks. A longer wait is reported with its length. Writes are never repeated, because the first
+  attempt may have been partly carried out.
+- **Commerce, path, label and instructor-led training rows contain only fields chosen here** (#71). Anything else
+  Skilljar sends is named in `omitted_fields`, without its value. The card processor's raw response on a purchase is no longer returned.
+- **Writing a learner's registration answers needs `people.write`,** not `groups.write` (#71). No built-in profile gains
+  or loses a tool.
+- **A credential file that other accounts can read or change is reported in the log** (#137). It is still used. Fix it with
+  `chmod 600`. Not checked on Windows.
 
 ## [0.17.0] - 2026-12-23
 ### Fixed

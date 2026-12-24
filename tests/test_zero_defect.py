@@ -6,6 +6,7 @@ describes. They are grouped separately from the feature tests because they encod
 """
 import base64
 import json
+import logging
 import time
 
 import httpx
@@ -227,3 +228,9 @@ def test_a_registered_client_secret_is_never_logged_or_repeated(caplog):
     for record in caplog.get_records("call"):
         assert secret not in record.getMessage()
     assert secret not in repr(client)
+
+
+@pytest.mark.expect_error_logs
+def test_a_test_may_say_it_expects_an_error_log():
+    """The way out was documented in conftest.py and not implemented (#72)."""
+    logging.getLogger("csa_skilljar").error("on purpose")

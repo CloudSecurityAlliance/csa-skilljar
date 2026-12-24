@@ -12,10 +12,12 @@ Two design points, both easy to "fix" into bugs:
 from __future__ import annotations
 
 import logging
+import os
 import threading
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from .. import exceptions as exc
 from ..auth import V2Credentials
@@ -79,6 +81,12 @@ ENV_FILE_VAR = "CSA_SKILLJAR_ENV_FILE"
 _OUR_PREFIX = "CSA_SKILLJAR_"
 
 
+def _open_to_others(path: Path) -> bool:
+    """Whether anyone but its owner can read or change the file. Always False on Windows, where these
+    permission bits do not say."""
+    return os.name == "posix" and bool(path.stat().st_mode & 0o066)
+
+
 def env_with_file(env: Mapping[str, str]) -> Mapping[str, str]:
     """`env`, plus any `CSA_SKILLJAR_*` set in the file `CSA_SKILLJAR_ENV_FILE` names.
 
@@ -107,6 +115,7 @@ def env_with_file(env: Mapping[str, str]) -> Mapping[str, str]:
 
     try:
         text = Path(path).read_text(encoding="utf-8")
+        exposed = _open_to_others(Path(path))
     except OSError as e:
         # Named, not swallowed (ZD-1). The distinction matters: "you pointed me at a file
         # that is not there" and "I cannot read the file you pointed me at" have different
@@ -114,6 +123,12 @@ def env_with_file(env: Mapping[str, str]) -> Mapping[str, str]:
         log.warning("%s was set but the file could not be read (%s); "
                     "continuing without it", ENV_FILE_VAR, type(e).__name__)
         return env
+
+    if exposed:
+        # A warning, not a refusal: refusing would turn a slip into "no credentials", and
+        # the reason would be in a log nobody reads (#137).
+        log.warning("the file %s names is open to other accounts on this machine; "
+                    "run `chmod 600` on it", ENV_FILE_VAR)
 
     merged = dict(env)
     found = 0
@@ -210,6 +225,27 @@ def startup_warnings(presence: CredentialPresence) -> list[str]:
     return out
 
 
+_NO_V2 = (f"v2 credentials are not configured, so this tool cannot run. Set {V2_ID_VAR} and "
+          f"{V2_SECRET_VAR} in your MCP client configuration and restart the server. Obtain "
+          f"a v2 API client from the Skilljar Dashboard. Call `check_access` to see what is "
+          f"currently available.")
+
+
+class _NoV2Backend:
+    """Stands in for v2 on an install that has only the v1 key.
+
+    Every operation is refused with the remedy, so the v1 tools still work. It sits inside
+    `PolicyBackend` like the real one, so the policy still answers first.
+    """
+
+    is_missing = True
+
+    def __getattr__(self, name: str) -> Any:
+        if name.startswith("_"):
+            raise AttributeError(name)
+        raise exc.CredentialsMissing(_NO_V2)
+
+
 class ClientProvider:
     """Callable returning a thread-local `SkilljarClient`. Resolves credentials lazily."""
 
@@ -221,17 +257,17 @@ class ClientProvider:
         if existing is not None:
             return existing
         s = self._settings
-        if not (s.v2_client_id and s.v2_client_secret):
+        if not (s.v2_client_id and s.v2_client_secret) and not s.v1_api_key:
             raise exc.CredentialsMissing(
-                f"v2 credentials are not configured, so this tool cannot run. Set "
-                f"{V2_ID_VAR} and {V2_SECRET_VAR} in your MCP client configuration and "
-                f"restart the server. Obtain a v2 API client from the Skilljar Dashboard. "
-                f"Call `check_access` to see what is currently available.")
+                f"{_NO_V2} Tools that use Skilljar's v1 API need {V1_KEY_VAR} instead.")
         policy = Policy.from_profile(s.profile,
                                      may_contact_people=s.may_contact_people,
                                      orange_allowed=s.orange_allowed)
-        creds = V2Credentials(s.v2_client_id, s.v2_client_secret, base_url=s.base_url)
-        backend = PolicyBackend(V2Backend(creds, base_url=s.base_url), policy)
+        v2: Any = _NoV2Backend()
+        if s.v2_client_id and s.v2_client_secret:
+            v2 = V2Backend(V2Credentials(s.v2_client_id, s.v2_client_secret,
+                                         base_url=s.base_url), base_url=s.base_url)
+        backend = PolicyBackend(v2, policy)
         # The v1 backend is OPTIONAL and policy-wrapped with the SAME policy: one gate
         # table covers both APIs, so a capability cannot be gated in one and open in the
         # other. Absent, the v1-only tools raise a typed error naming the variable to

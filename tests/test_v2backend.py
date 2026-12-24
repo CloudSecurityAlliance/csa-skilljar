@@ -180,3 +180,16 @@ def test_every_v2_request_accepts_the_media_type_skilljar_documents():
     for route in (read, write):
         accept = [part.strip() for part in route.calls[0].request.headers["Accept"].split(",")]
         assert accept == ["application/vnd.api+json", "application/json"]      # no `;q=0`
+
+
+@respx.mock
+def test_a_token_that_lists_no_scopes_is_sent_and_skilljar_decides():
+    """The local scope check can only refuse what the token says it lacks. A silent token is
+    not one with no scopes, so the call goes out and Skilljar's own check applies (#68)."""
+    route = respx.get("https://api.skilljar.com/v2/courses/").mock(
+        return_value=httpx.Response(403))
+    credentials = creds(scope=None)
+    assert credentials.granted_scopes() is None
+    with pytest.raises(exc.CredentialsRejected):
+        V2Backend(credentials).list_courses()
+    assert route.called

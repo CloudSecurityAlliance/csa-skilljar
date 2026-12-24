@@ -85,6 +85,17 @@ class SkilljarClient:
         creds = getattr(inner, "_creds", None)
         return None if creds is None else CredentialView(creds)
 
+    @property
+    def has_v1(self) -> bool:
+        """Whether a v1 key is configured."""
+        return self._v1 is not None
+
+    @property
+    def has_v2(self) -> bool:
+        """Whether a v2 credential is configured. False on an install with only the v1 key."""
+        inner = getattr(self._backend, "_backend", self._backend)
+        return not getattr(type(inner), "is_missing", False)
+
     def _require_v1(self) -> Any:
         if self._v1 is None:
             raise exc.CredentialsMissing(
