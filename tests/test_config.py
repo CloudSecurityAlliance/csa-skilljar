@@ -214,6 +214,17 @@ def test_a_credential_file_others_can_read_is_reported_and_still_used(tmp_path, 
     assert "private-name" not in caplog.text and "ours" not in caplog.text
 
 
+def test_the_warning_itself_runs_on_every_system(tmp_path, caplog, monkeypatch):
+    """The test above cannot run on Windows, so the line it covers was never run there."""
+    from csa_skilljar.mcp import _config
+    f = tmp_path / "x.env"
+    f.write_text("CSA_SKILLJAR_V1_API_KEY=ours\n")
+    monkeypatch.setattr(_config, "_open_to_others", lambda path: True)
+    with caplog.at_level(logging.WARNING, logger="csa_skilljar"):
+        assert env_with_file({"CSA_SKILLJAR_ENV_FILE": str(f)})["CSA_SKILLJAR_V1_API_KEY"] == "ours"
+    assert "chmod 600" in caplog.text
+
+
 def test_permission_bits_are_ignored_on_windows(tmp_path, monkeypatch):
     from csa_skilljar.mcp import _config
     f = tmp_path / "x.env"
