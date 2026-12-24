@@ -7,7 +7,7 @@ import pytest
 
 
 @pytest.fixture(autouse=True)
-def no_unexpected_error_logs(caplog):
+def no_unexpected_error_logs(request, caplog):
     """ZD-12: a test run produces two signals - did it pass, and did the system emit
     anything alarming while it ran? A green test that logged an ERROR is still a problem.
 
@@ -20,6 +20,8 @@ def no_unexpected_error_logs(caplog):
     """
     caplog.set_level(logging.WARNING, logger="csa_skilljar")
     yield
+    if request.node.get_closest_marker("expect_error_logs"):
+        return
     # get_records("call"), NOT .records: pytest clears caplog between the setup, call
     # and teardown phases, so in teardown `.records` is the teardown phase's records -
     # always empty. The first version of this fixture used `.records` and therefore

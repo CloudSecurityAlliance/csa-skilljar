@@ -605,4 +605,6 @@ class CommerceListOut(TypedDict):
     page: NotRequired[int]
     has_more: NotRequired[bool]
     next_page: NotRequired[int | None]
+    # Fields Skilljar sent that this server does not pass on, by name. Never their values.
+    omitted_fields: NotRequired[list[str]]
     note: str

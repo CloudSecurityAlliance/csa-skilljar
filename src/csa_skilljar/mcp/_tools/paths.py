@@ -25,21 +25,11 @@ from mcp.server import MCPServer
 
 from ...client import SkilljarClient
 from .._schemas import CommerceListOut
+from . import _rows
 from ._base import READ, translate_errors
 
 _DEFAULT = 25
 _MAX = 250
-
-
-def _out(page: dict[str, Any], requested: int | None, note: str) -> CommerceListOut:
-    out: CommerceListOut = {"rows": page["rows"], "note": note}
-    if page.get("total") is not None:
-        out["total"] = page["total"]
-    out["page"] = requested or 1
-    out["has_more"] = bool(page.get("has_more"))
-    if page.get("next_page") is not None:
-        out["next_page"] = page["next_page"]
-    return out
 
 
 def _size(n: int | None) -> int:
@@ -72,8 +62,8 @@ def register_path_tools(app: MCPServer,
         Requires `CSA_SKILLJAR_V1_API_KEY`, a separate credential from the v2 client.
         """
         got = get_client().list_paths(page=page, page_size=_size(page_size))
-        return _out(got, page, "Paths are the sequences; published paths are what "
-                               "learners see. Use list_published_paths for that.")
+        return _rows.page_out(got, page, "Paths are the sequences; published paths are what "
+                               "learners see. Use list_published_paths for that.", _rows.PATH)
 
     @app.tool(annotations=READ)
     @translate_errors
@@ -90,7 +80,7 @@ def register_path_tools(app: MCPServer,
         """
         if not id.strip():
             raise ValueError("id is required - the path id, from list_paths")
-        return get_client().get_path(path_id=id)["rows"][0]
+        return _rows.one(get_client().get_path(path_id=id)["rows"][0], _rows.PATH)
 
     @app.tool(annotations=READ)
     @translate_errors
@@ -112,8 +102,8 @@ def register_path_tools(app: MCPServer,
             raise ValueError("path_id is required - from list_paths")
         got = get_client().list_path_items(path_id=path_id, page=page,
                                            page_size=_size(page_size))
-        return _out(got, page, "Returned in path order; there is no rank field to sort "
-                               "by, so keep the order given.")
+        return _rows.page_out(got, page, "Returned in path order; there is no rank field to sort "
+                               "by, so keep the order given.", _rows.PATH_ITEM)
 
     @app.tool(annotations=READ)
     @translate_errors
@@ -139,8 +129,8 @@ def register_path_tools(app: MCPServer,
                 "rather than an id. v2's list_domains returns the hostnames.")
         got = get_client().list_published_paths(domain_name=domain_name, page=page,
                                                 page_size=_size(page_size))
-        return _out(got, page, "One row per publication: a path on two domains appears "
-                               "twice, with separate URLs and visibility.")
+        return _rows.page_out(got, page, "One row per publication: a path on two domains appears "
+                               "twice, with separate URLs and visibility.", _rows.PUBLISHED_PATH)
 
     @app.tool(annotations=READ)
     @translate_errors
@@ -164,8 +154,8 @@ def register_path_tools(app: MCPServer,
                              "training.example.org")
         got = get_client().list_course_series(domain_name=domain_name, page=page,
                                               page_size=_size(page_size))
-        return _out(got, page, "A series is a grouping with no order and no completion; "
-                               "a path is a sequence. They are different things.")
+        return _rows.page_out(got, page, "A series is a grouping with no order and no completion; "
+                               "a path is a sequence. They are different things.", _rows.COURSE_SERIES)
 
     @app.tool(annotations=READ)
     @translate_errors
@@ -185,5 +175,5 @@ def register_path_tools(app: MCPServer,
         if not user_id.strip():
             raise ValueError("user_id is required - the learner's Skilljar id")
         got = get_client().list_learner_path_enrollments(user_id=user_id)
-        return _out(got, None, "Path enrolment is separate from enrolment in the courses "
-                               "inside it. Use list_learner_progress for per-course.")
+        return _rows.page_out(got, None, "Path enrolment is separate from enrolment in the courses "
+                               "inside it. Use list_learner_progress for per-course.", _rows.PATH_ENROLLMENT)

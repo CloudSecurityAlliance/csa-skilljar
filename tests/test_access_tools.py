@@ -23,6 +23,17 @@ def test_check_access_answers_with_no_credentials_at_all():
     assert out["version"] == csa_skilljar.__version__
 
 
+def test_check_access_gives_the_shared_guidance_word_for_word():
+    """The helpers were corrected and tested while the tool kept its own stale copy, which
+    said no v1 tool existed (#63). Test what the tool answers, not what a helper would."""
+    from csa_skilljar.mcp._tools.access import v1_credential_detail, v2_credential_detail
+    out = fn(build({}), "check_access")()
+    assert out["v1"]["detail"] == v1_credential_detail(False)
+    assert out["v2"]["detail"] == v2_credential_detail(False)
+    out = fn(build({"CSA_SKILLJAR_V1_API_KEY": "k"}), "check_access")()
+    assert out["v1"] == {"configured": True, "detail": v1_credential_detail(True)}
+
+
 def test_check_access_reports_the_active_profile():
     assert fn(build({"CSA_SKILLJAR_PROFILE": "authoring"}), "check_access")()["profile"] == "authoring"
 

@@ -28,12 +28,33 @@ from typing import Any
 
 import httpx
 
+from . import _http
 from . import exceptions as exc
 
 Envelope = dict[str, Any]
 
 DEFAULT_BASE = "https://api.skilljar.com"
 _TIMEOUT = 30.0
+
+# Every v1 address this server may read, written by hand. The v1 key opens the whole
+# organization and has no scopes, so nothing upstream would stop a request to an address
+# nobody meant to call. v2 has the same check from its generated scope table.
+KNOWN_READS: frozenset[str] = frozenset({
+    "/v1/assets", "/v1/assets/{asset_id}",
+    "/v1/courses/{course_id}/labels",
+    "/v1/domains/{domain_name}/course-series",
+    "/v1/domains/{domain_name}/published-paths",
+    "/v1/group-categories", "/v1/ilt-instructors", "/v1/ilt-sessions", "/v1/labels",
+    "/v1/offers",
+    "/v1/paths", "/v1/paths/{path_id}", "/v1/paths/{path_id}/path-items",
+    "/v1/promo-code-pools", "/v1/promo-codes",
+    "/v1/purchases/{purchase_id}",
+    "/v1/tags", "/v1/training-credit-codes",
+    "/v1/users", "/v1/users/{user_id}/published-courses",
+    "/v1/users/{user_id}/published-path-enrollments",
+    "/v1/vilt-session-events", "/v1/vilt-session-registrations",
+    "/v1/webhooks", "/v1/webhooks/{webhook_id}", "/v1/webhooks/sample-{slug}",
+})
 
 
 class V1Credentials:
@@ -130,13 +151,21 @@ class V1Backend:
     def __repr__(self) -> str:
         return f"V1Backend(base_url={self._base!r})"
 
-    def _get(self, path: str, params: dict[str, Any] | None = None) -> Any:
+    def _get(self, path: str, params: dict[str, Any] | None = None,
+             *, template: str | None = None) -> Any:
+        """GET `path`. One that contains an id passes its `template` as well."""
+        spec_path = template or path
+        if spec_path not in KNOWN_READS:
+            raise exc.ApiError(
+                f"GET {spec_path} is not a known v1 operation. This is a bug in "
+                f"csa-skilljar: add it to v1backend.KNOWN_READS.")
+        _http.check_path(path, spec_path)
         try:
-            r = self._http.get(
+            r = _http.send_read(lambda: self._http.get(
                 f"{self._base}{path}",
                 params={k: v for k, v in (params or {}).items() if v is not None},
                 headers={"Authorization": self._creds.header(),
-                         "Accept": "application/json"})
+                         "Accept": "application/json"}))
         except httpx.HTTPError as e:
             raise exc.ApiError(f"could not reach Skilljar v1: {e}") from e
         return self._receive(r, path)
@@ -157,8 +186,10 @@ class V1Backend:
                 "as the USERNAME and an empty password; a key sent as a bearer token "
                 "fails exactly this way. Check the key in your MCP client configuration.")
         if r.status_code >= 400:
-            raise exc.ApiError(f"Skilljar v1 returned HTTP {r.status_code} for {path}",
-                               status=r.status_code)
+            raise exc.ApiError(
+                _http.wait_message(r)
+                or f"Skilljar v1 returned HTTP {r.status_code} for {path}",
+                status=r.status_code)
         try:
             return r.json()
         except ValueError as e:
@@ -176,7 +207,7 @@ class V1Backend:
         the difference.
         """
         return parse_page(self._get(f"/v1/users/{user_id}/published-courses",
-                                    {"page": page}))
+                                    {"page": page}, template="/v1/users/{user_id}/published-courses"))
 
     def get_learner_progress(self, *, user_id: str,
                              published_course_id: str) -> Envelope:
@@ -227,7 +258,7 @@ class V1Backend:
         every fetch, and it works with no Skilljar credentials at all. Verified with a
         ranged GET carrying no authorization: 206, application/pdf.
         """
-        return parse_page(self._get(f"/v1/assets/{asset_id}"))
+        return parse_page(self._get(f"/v1/assets/{asset_id}", template="/v1/assets/{asset_id}"))
 
     # --- commerce (v2 has no commerce surface at all) -----------------------------------
 
@@ -264,7 +295,7 @@ class V1Backend:
     def get_purchase(self, *, purchase_id: str) -> Envelope:
         """By id only. v1 offers NO purchase listing, so an id must come from elsewhere -
         a fulfillment webhook, or an order reference someone already has."""
-        return parse_page(self._get(f"/v1/purchases/{purchase_id}"))
+        return parse_page(self._get(f"/v1/purchases/{purchase_id}", template="/v1/purchases/{purchase_id}"))
 
     # --- learning paths (v2 has part of this now: #81) ----------------------------------
 
@@ -274,25 +305,28 @@ class V1Backend:
                                     {"page": page, "page_size": page_size}))
 
     def get_path(self, *, path_id: str) -> Envelope:
-        return parse_page(self._get(f"/v1/paths/{path_id}"))
+        return parse_page(self._get(f"/v1/paths/{path_id}", template="/v1/paths/{path_id}"))
 
     def list_path_items(self, *, path_id: str, page: int | None = None,
                         page_size: int | None = None) -> Envelope:
         return parse_page(self._get(f"/v1/paths/{path_id}/path-items",
-                                    {"page": page, "page_size": page_size}))
+                                    {"page": page, "page_size": page_size}, template="/v1/paths/{path_id}/path-items"))
 
     def list_published_paths(self, *, domain_name: str, page: int | None = None,
                              page_size: int | None = None) -> Envelope:
         return parse_page(self._get(f"/v1/domains/{domain_name}/published-paths",
-                                    {"page": page, "page_size": page_size}))
+                                    {"page": page, "page_size": page_size},
+                                    template="/v1/domains/{domain_name}/published-paths"))
 
     def list_course_series(self, *, domain_name: str, page: int | None = None,
                            page_size: int | None = None) -> Envelope:
         return parse_page(self._get(f"/v1/domains/{domain_name}/course-series",
-                                    {"page": page, "page_size": page_size}))
+                                    {"page": page, "page_size": page_size},
+                                    template="/v1/domains/{domain_name}/course-series"))
 
     def list_learner_path_enrollments(self, *, user_id: str) -> Envelope:
-        return parse_page(self._get(f"/v1/users/{user_id}/published-path-enrollments"))
+        return parse_page(self._get(f"/v1/users/{user_id}/published-path-enrollments",
+                                    template="/v1/users/{user_id}/published-path-enrollments"))
 
     # --- webhooks and event payloads ----------------------------------------------------
 
@@ -304,11 +338,13 @@ class V1Backend:
 
     def get_webhook(self, *, webhook_id: str) -> Envelope:
         """CARRIES SECRETS. See `_tools/events.py`."""
-        return parse_page(self._get(f"/v1/webhooks/{webhook_id}"))
+        if webhook_id.startswith("sample-"):        # those addresses are the example payloads
+            raise ValueError("a value given for /v1/webhooks/{webhook_id} is not a Skilljar id")
+        return parse_page(self._get(f"/v1/webhooks/{webhook_id}", template="/v1/webhooks/{webhook_id}"))
 
     def get_sample_event_payload(self, *, slug: str) -> Envelope:
         """One of the ten `/v1/webhooks/sample-*` endpoints, chosen by slug."""
-        return parse_page(self._get(f"/v1/webhooks/sample-{slug}"))
+        return parse_page(self._get(f"/v1/webhooks/sample-{slug}", template="/v1/webhooks/sample-{slug}"))
 
     # --- instructor-led training (v2 has no ILT/vILT surface) ---------------------------
 
@@ -361,7 +397,7 @@ class V1Backend:
                                     {"page": page, "page_size": page_size}))
 
     def list_course_labels(self, *, course_id: str) -> Envelope:
-        return parse_page(self._get(f"/v1/courses/{course_id}/labels"))
+        return parse_page(self._get(f"/v1/courses/{course_id}/labels", template="/v1/courses/{course_id}/labels"))
 
     def find_learner(self, *, email: str) -> Envelope:
         """Resolve an email to a learner id, using the DRF-enveloped `/v1/users`.

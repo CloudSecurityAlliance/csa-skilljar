@@ -30,7 +30,7 @@ OFFERS = [{"id": "o1", "sku": "CCSK-V5", "offer_type": "COURSE", "active": True,
 CREDITS = [{"id": "tc1", "training_credit_code": "ACME-2026",
             "tracking_identifier": "PO-4471", "credits_total": 100, "credits_used": 40,
             "expiration_date": "2026-12-31", "expire_content": False}]
-PURCHASES = [{"id": "pur1", "total_cents": 39500, "currency_code": "USD"}]
+PURCHASES = [{"id": "pur1", "price_cents": 39500, "currency_code": "USD"}]
 
 
 def build(profile="reporting", with_v1=True):
@@ -161,7 +161,7 @@ def test_get_purchase_without_an_id_explains_where_one_comes_from(tools):
 
 
 def test_get_purchase_by_id_works(tools):
-    assert tools["get_purchase"](id="pur1")["total_cents"] == 39500
+    assert tools["get_purchase"](id="pur1")["price_cents"] == 39500
 
 
 # --- read-only by design ---------------------------------------------------------------

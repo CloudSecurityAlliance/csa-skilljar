@@ -1,4 +1,5 @@
 import logging
+import os
 import threading
 
 import pytest
@@ -197,3 +198,26 @@ def test_the_file_contents_never_reach_the_log(tmp_path, caplog):
     with caplog.at_level(logging.DEBUG, logger="csa_skilljar"):
         env_with_file({"CSA_SKILLJAR_ENV_FILE": str(f)})
     assert not any("sk_live_TOPSECRET" in r.getMessage() for r in caplog.records)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="these permission bits mean nothing on Windows")
+@pytest.mark.parametrize("mode, warned", [(0o600, False), (0o400, False), (0o640, True),
+                                          (0o604, True), (0o620, True), (0o610, False)])
+def test_a_credential_file_others_can_read_is_reported_and_still_used(tmp_path, caplog, mode, warned):
+    f = tmp_path / "private-name.env"
+    f.write_text("CSA_SKILLJAR_V1_API_KEY=ours\n")
+    f.chmod(mode)
+    with caplog.at_level(logging.WARNING, logger="csa_skilljar"):
+        merged = env_with_file({"CSA_SKILLJAR_ENV_FILE": str(f)})
+    assert merged["CSA_SKILLJAR_V1_API_KEY"] == "ours"
+    assert ("chmod 600" in caplog.text) is warned
+    assert "private-name" not in caplog.text and "ours" not in caplog.text
+
+
+def test_permission_bits_are_ignored_on_windows(tmp_path, monkeypatch):
+    from csa_skilljar.mcp import _config
+    f = tmp_path / "x.env"
+    f.write_text("")
+    f.chmod(0o644)
+    monkeypatch.setattr(_config.os, "name", "nt")
+    assert _config._open_to_others(f) is False

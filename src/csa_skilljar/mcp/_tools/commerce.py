@@ -28,6 +28,7 @@ from mcp.server import MCPServer
 
 from ...client import SkilljarClient
 from .._schemas import CommerceListOut
+from . import _rows
 from ._base import READ, translate_errors
 
 # Deliberately far below the server's 250. A model asking "what promo codes exist" wants
@@ -38,17 +39,6 @@ _MAX_PAGE_SIZE = 250
 _SCALE_NOTE = ("`total` is the size of the WHOLE set, not this page. Use it to answer "
                "'how many' without fetching them all - this organization has thousands "
                "of promo codes.")
-
-
-def _page_out(page: dict[str, Any], requested: int | None, note: str) -> CommerceListOut:
-    out: CommerceListOut = {"rows": page["rows"], "note": f"{note} {_SCALE_NOTE}"}
-    if page.get("total") is not None:
-        out["total"] = page["total"]
-    out["page"] = requested or 1
-    out["has_more"] = bool(page.get("has_more"))
-    if page.get("next_page") is not None:
-        out["next_page"] = page["next_page"]
-    return out
 
 
 def _check_size(page_size: int | None) -> int:
@@ -95,7 +85,7 @@ def register_commerce_tools(app: MCPServer,
         got = get_client().list_promo_codes(
             active=filter_active, code=filter_code,
             promo_code_pool_id=filter_promo_code_pool_id, page=page, page_size=size)
-        return _page_out(got, page, "Discount codes.")
+        return _rows.page_out(got, page, f"Discount codes. {_SCALE_NOTE}", _rows.PROMO_CODE)
 
     @app.tool(annotations=READ)
     @translate_errors
@@ -121,7 +111,9 @@ def register_commerce_tools(app: MCPServer,
         size = _check_size(page_size)
         got = get_client().list_promo_code_pools(
             name=filter_name, offer_id=filter_offer_id, page=page, page_size=size)
-        return _page_out(got, page, "Promo-code pools - the campaigns codes belong to.")
+        return _rows.page_out(
+            got, page, f"Promo-code pools - the campaigns codes belong to. {_SCALE_NOTE}",
+            _rows.PROMO_CODE_POOL)
 
     @app.tool(annotations=READ)
     @translate_errors
@@ -145,8 +137,8 @@ def register_commerce_tools(app: MCPServer,
         Requires `CSA_SKILLJAR_V1_API_KEY`, a separate credential from the v2 client.
         """
         size = _check_size(page_size)
-        return _page_out(get_client().list_offers(page=page, page_size=size), page,
-                         "Offers - what is for sale and at what price.")
+        return _rows.page_out(get_client().list_offers(page=page, page_size=size), page,
+                         f"Offers - what is for sale and at what price. {_SCALE_NOTE}", _rows.OFFER)
 
     @app.tool(annotations=READ)
     @translate_errors
@@ -172,7 +164,7 @@ def register_commerce_tools(app: MCPServer,
         got = get_client().list_training_credit_codes(
             tracking_identifier=filter_tracking_identifier,
             training_credit_code=filter_training_credit_code, page=page, page_size=size)
-        return _page_out(got, page, "Training-credit codes - prepaid balances.")
+        return _rows.page_out(got, page, f"Training-credit codes - prepaid balances. {_SCALE_NOTE}", _rows.CREDIT_CODE)
 
     @app.tool(annotations=READ)
     @translate_errors
@@ -196,4 +188,5 @@ def register_commerce_tools(app: MCPServer,
             raise ValueError(
                 "id is required - the purchase id. There is no listing endpoint, so it "
                 "must come from a webhook payload or an order reference you already have.")
-        return get_client().get_purchase(purchase_id=id)["rows"][0]
+        return _rows.one(get_client().get_purchase(purchase_id=id)["rows"][0],
+                         _rows.PURCHASE)

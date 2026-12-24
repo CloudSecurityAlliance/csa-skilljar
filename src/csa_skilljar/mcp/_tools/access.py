@@ -175,20 +175,9 @@ def register_access_tools(app: MCPServer, get_client: ClientProvider, settings: 
         each credential is set, whether it works, and which scopes were granted.
         """
         v2_ready = bool(settings.v2_client_id and settings.v2_client_secret)
-        v2: CredentialState = {
-            "configured": v2_ready,
-            "detail": ("Configured. Covers courses, lessons, assessments, learners, enrolment."
-                       if v2_ready else
-                       f"Set {V2_ID_VAR} and {V2_SECRET_VAR} in your MCP client configuration "
-                       f"and restart the server. Obtain a v2 API client from the Skilljar "
-                       f"Dashboard."),
-        }
-        v1: CredentialState = {
-            "configured": bool(settings.v1_api_key),
-            "detail": ("Configured." if settings.v1_api_key else
-                       f"Set {V1_KEY_VAR} to a Skilljar v1 organization API key. No v1-backed "
-                       f"tools are implemented yet, so this is not currently needed."),
-        }
+        v2: CredentialState = {"configured": v2_ready, "detail": v2_credential_detail(v2_ready)}
+        v1_ready = bool(settings.v1_api_key)
+        v1: CredentialState = {"configured": v1_ready, "detail": v1_credential_detail(v1_ready)}
         out: AccessOut = {"version": __version__, "profile": settings.profile,
                           "v2": v2, "v1": v1, "granted_scopes": []}
         if v2_ready:

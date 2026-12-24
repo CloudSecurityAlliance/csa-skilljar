@@ -30,8 +30,9 @@ from typing import Any
 
 from mcp.server import MCPServer
 
-from ... import policy as P
 from ...client import SkilljarClient
+from .._config import V1_KEY_VAR, V2_ID_VAR
+from .._gates import capability_for, method_for, served_by_v1
 from ._base import LOCAL_READ, translate_errors
 
 # Learner-facing steps use these and only these. DATA-RESOURCES.md: a transcript
@@ -456,10 +457,16 @@ def register_demo_tools(app: MCPServer,
         policy = client.policy
         refused = []
         for step in steps:
-            gate = P._GATES.get(step["tool"])
+            gate = capability_for(step["tool"])
             if gate and policy is not None and not policy.allows(gate):
                 refused.append({"tool": step["tool"], "needs": gate,
                                 "refused_by": "capability profile"})
+            elif method_for(step["tool"]) and not (
+                    client.has_v1 if served_by_v1(step["tool"]) else client.has_v2):
+                refused.append({
+                    "tool": step["tool"],
+                    "needs": V1_KEY_VAR if served_by_v1(step["tool"]) else V2_ID_VAR,
+                    "refused_by": "a credential that is not configured"})
 
         # Scopes as well as capabilities. A first live run predicted zero refusals and
         # then hit two, because the credential lacked `clients:read` - the local policy
@@ -513,10 +520,11 @@ def register_demo_tools(app: MCPServer,
         if refused:
             plan["before_you_start"] = (
                 f"{len(refused)} step(s) will be REFUSED - see will_be_refused, where "
-                f"each says whether it is the capability profile or a missing OAuth "
-                f"scope. Say so before starting. A profile is changed with "
-                f"CSA_SKILLJAR_PROFILE and a restart; a scope needs the credential "
-                f"re-issued in the Skilljar Dashboard.")
+                f"each says whether it is the capability profile, a credential that is not "
+                f"set, or a missing OAuth scope. Say so before starting. A profile is "
+                f"changed with CSA_SKILLJAR_PROFILE and a restart; a credential is set the "
+                f"same way; a scope needs the credential re-issued in the Skilljar "
+                f"Dashboard.")
         if wanted == "read_write":
             plan["cleanup_warning"] = (
                 "THERE IS NO delete_courses TOOL - Skilljar's v2 API does not offer one, "

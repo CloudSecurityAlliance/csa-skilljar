@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 
+from . import _http
 from . import exceptions as exc
 from .auth import V2Credentials
 from .scopes import is_known_operation, scopes_for
@@ -1607,6 +1608,8 @@ class FakeBackend:
 
 # v2 documents a 406 for a caller whose Accept rules out its own type.
 _ACCEPT = "application/vnd.api+json, application/json"
+# A stop for `_get_all`. At 25 rows a page this is 5,000 rows, for lists that hold tens.
+_MAX_PAGES = 200
 
 
 class V2Backend:
@@ -1625,6 +1628,7 @@ class V2Backend:
 
     def _send(self, method: str, path: str, body: dict[str, Any] | None = None,
               *, template: str | None = None,
+              params: dict[str, str] | None = None,
               headers: dict[str, str] | None = None,
               no_content: Envelope | None = None) -> Envelope:
         """POST/PATCH/DELETE with the same guarantees as `_get`.
@@ -1634,7 +1638,11 @@ class V2Backend:
         must not diverge between reads and writes.
         """
         spec_path = template or path
+        _http.check_path(path, spec_path)
         self._check_scope(method, spec_path)
+        # Passed only when used: `params=None` and no `params` are the same to httpx, but
+        # not to every double that stands in for it.
+        extra: dict[str, Any] = {"params": params} if params else {}
         try:
             sent = {"Authorization": f"Bearer {self._creds.token()}",
                     "Accept": _ACCEPT, "Content-Type": "application/json"}
@@ -1642,7 +1650,8 @@ class V2Backend:
             # own gate on irreversible operations; sending it globally because it is
             # easier to thread would silently disarm it for every future one.
             sent.update(headers or {})
-            r = self._http.request(method, f"{self._base}{path}", json=body, headers=sent)
+            r = self._http.request(method, f"{self._base}{path}", json=body, headers=sent,
+                                   **extra)
         except httpx.HTTPError as e:
             raise exc.ApiError(f"could not reach Skilljar: {e}") from e
         if r.status_code == 204 and no_content is not None:
@@ -1676,7 +1685,8 @@ class V2Backend:
                 "or its credentials rotated. Re-issue the client and restart the server.")
         if r.status_code >= 400:
             raise exc.ApiError(
-                f"Skilljar returned HTTP {r.status_code} for {spec_path}",
+                _http.wait_message(r)
+                or f"Skilljar returned HTTP {r.status_code} for {spec_path}",
                 status=r.status_code)
         # ZD-2: "responses that technically succeed but look wrong - error on all of it."
         try:
@@ -1701,13 +1711,14 @@ class V2Backend:
         template separately rather than having the scope pre-check silently skipped.
         """
         spec_path = template or path
+        _http.check_path(path, spec_path)
         self._check_scope("GET", spec_path)
         try:
-            r = self._http.get(
+            r = _http.send_read(lambda: self._http.get(
                 f"{self._base}{path}",
                 params={k: v for k, v in (params or {}).items() if v is not None},
                 headers={"Authorization": f"Bearer {self._creds.token()}",
-                         "Accept": _ACCEPT})
+                         "Accept": _ACCEPT}))
         except httpx.HTTPError as e:
             raise exc.ApiError(f"could not reach Skilljar: {e}") from e
         page = _with_cursor(self._receive(r, spec_path), spec_path)
@@ -1730,6 +1741,10 @@ class V2Backend:
         seen: set[str] = set()
         while page.get("has_more"):
             cursor = page["next_cursor"]
+            if len(seen) + 1 == _MAX_PAGES:
+                raise exc.ApiError(
+                    f"{spec_path} has more than {_MAX_PAGES} pages, which is far more than "
+                    f"this list should ever hold. Stopped rather than return part of it.")
             if cursor in seen:
                 raise exc.ApiError(
                     f"Skilljar returned the same page cursor twice for {spec_path}")
@@ -2006,8 +2021,9 @@ class V2Backend:
 
     def send_password_reset(self, *, student_id: str, domain: str) -> Envelope:
         return self._send("POST",
-                          f"/v2/students/{student_id}/send-password-reset/?domain={domain}",
-                          {}, template="/v2/students/{id}/send-password-reset/")
+                          f"/v2/students/{student_id}/send-password-reset/",
+                          {}, template="/v2/students/{id}/send-password-reset/",
+                          params={"domain": domain})
 
     # --- groups ----------------------------------------------------------------------
 

@@ -17,27 +17,16 @@ session rather than about the organization.
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
 
 from mcp.server import MCPServer
 
 from ...client import SkilljarClient
 from .._schemas import CommerceListOut
+from . import _rows
 from ._base import READ, translate_errors
 
 _DEFAULT = 25
 _MAX = 250
-
-
-def _out(page: dict[str, Any], requested: int | None, note: str) -> CommerceListOut:
-    out: CommerceListOut = {"rows": page["rows"], "note": note}
-    if page.get("total") is not None:
-        out["total"] = page["total"]
-    out["page"] = requested or 1
-    out["has_more"] = bool(page.get("has_more"))
-    if page.get("next_page") is not None:
-        out["next_page"] = page["next_page"]
-    return out
 
 
 def _size(n: int | None) -> int:
@@ -73,8 +62,8 @@ def register_vilt_tools(app: MCPServer,
         Requires `CSA_SKILLJAR_V1_API_KEY`, a separate credential from the v2 client.
         """
         got = get_client().list_ilt_sessions(page=page, page_size=_size(page_size))
-        return _out(got, page, "Sessions are the classes. For dates and capacity use "
-                               "list_vilt_session_events.")
+        return _rows.page_out(got, page, "Sessions are the classes. For dates and capacity use "
+                               "list_vilt_session_events.", _rows.ILT_SESSION)
 
     @app.tool(annotations=READ)
     @translate_errors
@@ -105,8 +94,8 @@ def register_vilt_tools(app: MCPServer,
             starts_after=filter_starts_after, ends_before=filter_ends_before,
             lesson_id=filter_lesson_id, course_id=filter_course_id,
             page=page, page_size=_size(page_size))
-        return _out(got, page, "One row per scheduled occurrence. registration_count "
-                               "against seats_total answers whether it is full.")
+        return _rows.page_out(got, page, "One row per scheduled occurrence. registration_count "
+                               "against seats_total answers whether it is full.", _rows.VILT_EVENT)
 
     @app.tool(annotations=READ)
     @translate_errors
@@ -136,7 +125,7 @@ def register_vilt_tools(app: MCPServer,
             note = ("UNFILTERED: this is every registration in the organization, each "
                     "with a learner's name and email. Narrow it with filter_session_id. "
                     + note)
-        return _out(got, page, note)
+        return _rows.page_out(got, page, note, _rows.VILT_REGISTRATION)
 
     @app.tool(annotations=READ)
     @translate_errors
@@ -161,5 +150,5 @@ def register_vilt_tools(app: MCPServer,
         got = get_client().list_ilt_instructors(
             email=filter_email, provider=filter_provider, page=page,
             page_size=_size(page_size))
-        return _out(got, page, "Instructor rows carry name and email - staff contact "
-                               "details. Sessions reference them by instructor_email.")
+        return _rows.page_out(got, page, "Instructor rows carry name and email - staff contact "
+                               "details. Sessions reference them by instructor_email.", _rows.INSTRUCTOR)

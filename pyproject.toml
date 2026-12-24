@@ -72,7 +72,8 @@ warn_unused_ignores = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["anyio: async tests"]
+markers = ["anyio: async tests",
+           "expect_error_logs: this test logs at ERROR on purpose"]
 
 [tool.coverage.run]
 # BOTH of these were missing, and each made the number mean something other than it said.

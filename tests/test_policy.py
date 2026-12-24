@@ -70,7 +70,9 @@ EXPECTED_BY_CAPABILITY = {
     "people.read": {"list_students", "get_student",
                     # Instructor emails and learner registrations are both personal data.
                     "list_ilt_instructors", "list_vilt_registrations"},
-    "people.write": {"create_students", "update_students"},
+    "people.write": {"create_students", "update_students",
+                     # A learner's own registration answers.
+                     "create_signup_field_values", "update_signup_field_values"},
     # Deliberately NOT in people.write: a credential for routine learner administration
     # must not be able to erase anyone or take over their account.
     "people.destructive": {"anonymize_student", "deactivate_student",
@@ -97,7 +99,6 @@ EXPECTED_BY_CAPABILITY = {
                     "list_group_categories"},
     "groups.write": {"create_groups", "update_groups",
                      "add_group_memberships", "remove_group_memberships",
-                     "create_signup_field_values", "update_signup_field_values",
                      "add_visibility_overrides", "remove_visibility_overrides"},
     # Deliberately NOT in groups.write: deleting a group is a HARD delete and takes its
     # memberships and course-visibility overrides with it at the database level.
@@ -350,6 +351,36 @@ def test_no_capability_is_an_accidental_superset_of_another():
 def test_unknown_profile_is_a_loud_error_not_a_silent_default():
     with pytest.raises(ValueError):
         P.Policy.from_profile("editorr")
+
+
+# Written by hand from what each profile is for, never copied from PROFILES: the table
+# cannot vouch for itself. Changing a profile means changing it in both places (#68).
+WHAT_EACH_PROFILE_HOLDS = {
+    "parity": {"content.read", "people.read", "reporting.read", "groups.read",
+               "publishing.read", "webpackages.read", "progress.read"},
+    "authoring": {"content.read", "content.write", "webpackages.read", "webpackages.write"},
+    "people": {"people.read", "people.write", "groups.read", "groups.write"},
+    "reporting": {"reporting.read", "content.read", "commerce.read"},
+    "operations": {"content.read", "people.read", "reporting.read", "enrolment.write",
+                   "groups.read", "publishing.read", "webpackages.read", "progress.read"},
+    "admin": {"admin.credentials"},
+    "package-cleanup": {"publishing.read", "publishing.write", "webpackages.read",
+                        "webpackages.delete"},
+}
+
+
+@pytest.mark.parametrize("name", sorted(P.PROFILES))
+def test_each_profile_holds_exactly_what_it_should(name):
+    if name == "full":
+        assert set(P.PROFILES[name]) == set(P.ALL_CAPABILITIES) == set(EXPECTED_BY_CAPABILITY)
+    else:
+        assert set(P.PROFILES[name]) == WHAT_EACH_PROFILE_HOLDS[name]
+
+
+def test_the_default_profile_only_reads():
+    from csa_skilljar.mcp._config import settings_from_env
+    held = P.PROFILES[settings_from_env({}).profile]
+    assert held and all(c.endswith(".read") for c in held)
 
 
 def test_profiles_are_all_subsets_of_full():

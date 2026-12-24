@@ -157,8 +157,10 @@ _GATES: dict[str, str | None] = {
     "remove_group_memberships": WRITE_GROUPS,
     "list_signup_field_values": READ_GROUPS,
     "get_signup_field_value": READ_GROUPS,
-    "create_signup_field_values": WRITE_GROUPS,
-    "update_signup_field_values": WRITE_GROUPS,
+    # A learner's own registration answers, so writing them is a change to a person, not to
+    # a group (#71). Reading stays with groups.read, which is where the answers are used.
+    "create_signup_field_values": WRITE_PEOPLE,
+    "update_signup_field_values": WRITE_PEOPLE,
     "list_published_courses": READ_PUBLISHING,
     "get_published_course": READ_PUBLISHING,
     "publish_courses": WRITE_PUBLISHING,
