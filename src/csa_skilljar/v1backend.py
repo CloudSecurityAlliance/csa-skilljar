@@ -97,19 +97,19 @@ def parse_page(payload: Any) -> dict[str, Any]:
     endpoint genuinely does not say - which is different from a total of zero.
     """
     if isinstance(payload, list):
-        return {"rows": payload, "total": None, "has_more": False, "next_page": None}
+        return {"rows": _http.without_nulls(payload), "total": None, "has_more": False, "next_page": None}
     if not isinstance(payload, dict):
         raise exc.ApiError(
             f"v1 returned {type(payload).__name__}, which is neither a paginated "
             f"envelope nor a list of rows")
     if "results" not in payload:
         # A single object, e.g. GET /v1/users/{id}. One row, not zero.
-        return {"rows": [payload], "total": 1, "has_more": False, "next_page": None}
+        return {"rows": [_http.without_nulls(payload)], "total": 1, "has_more": False, "next_page": None}
     rows = payload.get("results")
     if not isinstance(rows, list):
         raise exc.ApiError("v1 envelope has `results` that is not a list")
     nxt = payload.get("next")
-    return {"rows": rows,
+    return {"rows": _http.without_nulls(rows),
             # v1 gives a TOTAL, which v2 never does. Worth surfacing: it is the only way
             # to say "3 of 4,278" rather than "3, and maybe more".
             "total": payload.get("count"),

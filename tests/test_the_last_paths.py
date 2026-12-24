@@ -165,9 +165,8 @@ def test_a_student_update_by_email_sends_no_id():
 @respx.mock
 def test_a_non_json_body_is_an_error_only_when_the_status_is_not_a_success():
     """RFC 7009 says revoke returns no content, so an unparseable body on a 2xx is correct
-    and must not be reported as a failure. The same body with a 500 is a failure, and the
-    message has to say that the body was unparseable - otherwise the user is told a status
-    code with no clue that the server sent something unreadable."""
+    and must not be reported as a failure. A server error leaves the result
+    unknown, and a refusal with an unreadable body has to say the body was unreadable."""
     backend = V2Backend(v2_credentials())
     respx.post("https://api.skilljar.com/v2/auth/revoke").mock(
         return_value=httpx.Response(200, text=""))
@@ -175,9 +174,19 @@ def test_a_non_json_body_is_an_error_only_when_the_status_is_not_a_success():
 
     respx.post("https://api.skilljar.com/v2/auth/revoke").mock(
         return_value=httpx.Response(502, text="<html>gateway</html>"))
-    with pytest.raises(exc.ApiError, match="non-JSON body") as caught:
+    with pytest.raises(exc.ResultUnknownError, match="HTTP 502"):
         backend.revoke_refresh_token(token="rt")
-    assert caught.value.status == 502
+
+    respx.post("https://api.skilljar.com/v2/auth/revoke").mock(
+        return_value=httpx.Response(400, text="<html>proxy</html>"))
+    with pytest.raises(exc.ApiError, match="non-JSON body") as refused:
+        backend.revoke_refresh_token(token="rt")
+    assert refused.value.status == 400
+
+    respx.post("https://api.skilljar.com/v2/auth/revoke").mock(
+        return_value=httpx.Response(429, headers={"Retry-After": "7"}))
+    with pytest.raises(exc.ApiError, match="7 seconds"):
+        backend.revoke_refresh_token(token="rt")
 
 
 # --- per-item batch errors ----------------------------------------------------------------
@@ -194,9 +203,9 @@ def test_the_same_bank_twice_in_one_batch_is_one_error_not_two_binds():
     data = backend.bind_banks(quiz_id="qz1",
                               items=[{"question_bank_id": "qb1"},
                                      {"question_bank_id": "qb1"}])["data"]
-    assert data[0]["status"] != "error"
-    assert data[1]["code"] == "duplicate_in_batch"
-    assert data[1]["source"]["pointer"].startswith("/data/1/")
+    assert data[0]["status"] == "succeeded"
+    assert data[1]["error"]["code"] == "duplicate_in_batch"
+    assert data[1]["error"]["source"]["pointer"].startswith("/data/1/")
 
 
 def test_a_purchase_is_found_past_the_first_row():
@@ -231,9 +240,9 @@ def test_the_same_bank_twice_in_one_UPDATE_batch_is_also_one_error():
     data = backend.update_bank_assignments(
         quiz_id="qz1", items=[{"question_bank_id": "qb1", "order": 1},
                               {"question_bank_id": "qb1", "order": 2}])["data"]
-    assert data[0]["status"] != "error"
-    assert data[1]["code"] == "duplicate_in_batch"
-    assert data[1]["source"]["pointer"] == "/data/1/attributes/question_bank_id"
+    assert data[0]["status"] == "succeeded"
+    assert data[1]["error"]["code"] == "duplicate_in_batch"
+    assert data[1]["error"]["source"]["pointer"] == "/data/1/attributes/question_bank_id"
 
 
 def test_a_valid_progress_status_is_passed_through():

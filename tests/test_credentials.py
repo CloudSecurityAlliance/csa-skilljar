@@ -202,6 +202,7 @@ def test_revoke_never_sends_our_bearer_token():
         def _http(self):
             class Resp:
                 status_code = 200
+                content = b""
                 @staticmethod
                 def json():
                     raise ValueError("revoke returns an empty body")
@@ -238,6 +239,7 @@ def test_an_empty_success_body_is_not_treated_as_an_error():
         def _http(self):
             class Resp:
                 status_code = 200
+                content = b""
                 @staticmethod
                 def json():
                     raise ValueError("empty")

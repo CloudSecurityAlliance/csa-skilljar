@@ -52,3 +52,7 @@ class ApiError(SkilljarError):
     def __init__(self, message: str, *, status: int = 0) -> None:
         self.status = status
         super().__init__(message)
+
+
+class ResultUnknownError(SkilljarError):
+    """A change was sent and its answer could not be understood, so it may have been made."""

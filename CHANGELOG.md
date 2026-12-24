@@ -21,6 +21,23 @@ All notable changes to this project are documented here. Format follows
   course text asked (#55).
 
 ### Fixed
+- **Bulk changes no longer report rejected rows as successes** (#160). Every bulk write tool, in every earlier release,
+  put a row Skilljar rejected in `succeeded` and left `failed` empty. **If you made bulk changes with an earlier version,
+  check them in Skilljar.** Found by comparing the code with Skilljar's API document; not seen live, because nothing
+  here has ever been written to real Skilljar. An answer that does not add up is now reported as unknown.
+- **Reads no longer fail when Skilljar leaves a field empty** (#160). One unfinished enrollment, or a question that
+  belongs to a quiz and not a bank, made the whole call fail with "Error executing tool". Enrollments, certificates,
+  lessons, questions, quizzes, ratings, published courses, signup field values, learner search, learner progress and assets
+  were affected. Empty fields are now
+  left out of the result.
+- **Anonymizing a learner, setting a password and sending a password reset no longer report an error after they
+  worked** (#160). Skilljar answers these with an empty body, which was read as a failure; trying again would have sent
+  a second email.
+- **`add_group_memberships` now returns learner ids in `student_ids`** (#160). It returned the membership rows' ids.
+- A change that Skilljar may have made, but whose answer was lost or unreadable, now says so instead of "rejected".
+- Creating or rotating an OAuth client no longer risks losing the secret, which is shown once, if Skilljar's answer has
+  a different shape: its API document does not describe that answer.
+- New test: every v2 tool is run against answers generated from Skilljar's API document, not only from our own fake.
 - **The weekly probe no longer reports drift when a connection drops partway through an error response.** It retries,
   and says it could not check if every attempt fails.
 - **`check_access` no longer says the v1 key is "not currently needed"** (#63). The corrected guidance was written in

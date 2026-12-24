@@ -46,15 +46,28 @@ _LIST_NOTE = ("Secrets are never included in a listing; they exist only in the r
               "that created or rotated them.")
 
 
-def _flatten(row: dict[str, Any], *, with_secret: bool = False) -> OAuthClientOut:
-    attrs = row.get("attributes", {})
+_NOT_SHOWN = (
+    "Skilljar accepted the change, but no secret was found in its answer. The client has a new "
+    "secret that nobody has seen. Rotate it (again) before using this client, and report this.")
+
+
+def _flatten(answer: dict[str, Any], *, with_secret: bool = False) -> OAuthClientOut:
+    """One client, from a list row or a whole answer.
+
+    Skilljar's API document describes these answers only as "an object", so both the wrapped
+    and the bare shape are read. Failing on the wrong guess would lose a secret that is shown
+    once (#160).
+    """
+    row = answer["data"] if isinstance(answer.get("data"), dict) else answer
+    attrs = {**answer, **row, **(row.get("attributes") or {})}
     out: dict[str, Any] = {"id": row.get("id", "")}
     for key in _CLIENT_KEYS:
         if key in attrs:
             out[key] = attrs[key]
-    if with_secret and attrs.get("client_secret"):
-        out["client_secret"] = attrs["client_secret"]
-        out["warning"] = _ONE_TIME
+    if with_secret:
+        if attrs.get("client_secret"):
+            out["client_secret"] = attrs["client_secret"]
+        out["warning"] = _ONE_TIME if attrs.get("client_secret") else _NOT_SHOWN
     return cast(OAuthClientOut, out)
 
 
@@ -98,7 +111,7 @@ def register_credential_tools(app: MCPServer,
 
         Requires the `clients:read` OAuth scope, and the `admin` capability profile.
         """
-        return _flatten(get_client().get_oauth_client(client_id=id)["data"])
+        return _flatten(get_client().get_oauth_client(client_id=id))
 
     @app.tool(annotations=READ)
     @translate_errors
@@ -175,7 +188,7 @@ def register_credential_tools(app: MCPServer,
                 "which looks like a broken credential rather than an empty one.")
         row = get_client().create_oauth_client(
             name=name, description=description, scope_codenames=scope_codenames,
-            scope_preset=scope_preset, ip_allowlist=ip_allowlist)["data"]
+            scope_preset=scope_preset, ip_allowlist=ip_allowlist)
         return _flatten(row, with_secret=True)
 
     @app.tool(annotations=WRITE)
@@ -217,7 +230,7 @@ def register_credential_tools(app: MCPServer,
                 f"nothing to change. Send at least one of "
                 f"{', '.join(sorted(_UPDATE_FIELDS))}.")
         return _flatten(get_client().update_oauth_client(
-            client_id=id, changes=changes)["data"])
+            client_id=id, changes=changes))
 
     @app.tool(annotations=DESTRUCTIVE)
     @translate_errors
@@ -241,7 +254,7 @@ def register_credential_tools(app: MCPServer,
         """
         if not id.strip():
             raise ValueError("id is required")
-        return _flatten(get_client().rotate_oauth_client_secret(client_id=id)["data"],
+        return _flatten(get_client().rotate_oauth_client_secret(client_id=id),
                         with_secret=True)
 
     @app.tool(annotations=DESTRUCTIVE)

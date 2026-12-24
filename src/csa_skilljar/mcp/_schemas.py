@@ -108,6 +108,7 @@ class LessonDetailOut(TypedDict):
 
 
 class BatchFailureOut(TypedDict):
+    id: NotRequired[str]        # when Skilljar says which record it was
     code: str
     detail: str
     pointer: str

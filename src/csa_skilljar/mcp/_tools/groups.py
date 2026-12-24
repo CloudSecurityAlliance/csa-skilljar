@@ -295,7 +295,9 @@ def register_group_tools(app: MCPServer,
             group_id=id, student_ids=student_ids))
         return {"group_id": id, "total": parsed["total"],
                 "succeeded": len(parsed["succeeded"]), "failed": parsed["failed"],
-                "student_ids": [s.get("id", "") for s in parsed["succeeded"]],
+                # A row's own id is the membership's, not the learner's.
+                "student_ids": [s.get("result", {}).get("attributes", {}).get("student_id")
+                                or "" for s in parsed["succeeded"]],
                 "note": _MEMBER_NOTE}
 
     @app.tool(annotations=IDEMPOTENT_WRITE)
