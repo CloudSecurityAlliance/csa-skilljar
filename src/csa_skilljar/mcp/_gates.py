@@ -6,8 +6,9 @@ method they call. Looking one of those up by its tool name found nothing, which 
 """
 from __future__ import annotations
 
-from ..policy import _GATES
+from ..policy import _GATES, ALWAYS_CONTACTS, Policy
 from ..v1backend import V1Backend
+from ._config import CONTACT_VAR, ORANGE_VAR, PROFILE_VAR
 
 # Tools whose name is not the name of the backend method they call.
 METHOD_FOR_TOOL: dict[str, str] = {
@@ -47,3 +48,36 @@ def served_by_v1(tool: str) -> bool:
 def capability_for(tool: str) -> str | None:
     method = method_for(tool)
     return None if method is None else _GATES[method]
+
+
+def all_gated_tools() -> list[str]:
+    """Every tool that calls Skilljar, by the name a client sees."""
+    renamed = {method: tool for tool, method in METHOD_FOR_TOOL.items()}
+    return sorted(renamed.get(method, method) for method in _GATES)
+
+
+def settings_needed(tool: str, policy: Policy) -> list[str]:
+    """The settings that would have to change before `tool` could ever run. Empty if none.
+
+    A tool that contacts people only when asked to is not included: it can still run.
+    """
+    method, capability = method_for(tool), capability_for(tool)
+    if method is None:
+        return []
+    needed = []
+    if not policy.allows(capability):
+        needed.append(f"{PROFILE_VAR} with {capability}")
+    if not policy.allows_orange(method):
+        needed.append(f"{ORANGE_VAR} naming {method}")
+    if method in ALWAYS_CONTACTS and not policy.may_contact_people:
+        needed.append(f"{CONTACT_VAR}=true")
+    return needed
+
+
+def tools_not_shown(policy: Policy) -> dict[str, list[str]]:
+    """Every tool this policy would always refuse, grouped by what it needs."""
+    out: dict[str, list[str]] = {}
+    for tool in all_gated_tools():
+        if needed := settings_needed(tool, policy):
+            out.setdefault(" and ".join(needed), []).append(tool)
+    return out

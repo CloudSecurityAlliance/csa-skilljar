@@ -9,6 +9,8 @@ Not affiliated with or endorsed by Skilljar or Gainsight. Skilljar is a trademar
 > **Status: all seventeen blocks complete. Full 73-tool parity with Skilljar's official server, plus every capability that exists only in v1. v0.15.0 on PyPI.**
 >
 > **112 tools** — 84 over Skilljar's v2 API, twenty-seven over v1, and `demonstration_plan`.
+> An install lists only the ones its settings allow: 53 by default, all of them read-only. Ask it to
+> `describe_capabilities` to see the rest.
 >
 > ```
 > uv tool install csa-skilljar

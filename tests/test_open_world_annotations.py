@@ -24,10 +24,10 @@ from csa_skilljar.mcp.server import create_server
 #: token-exchange call whenever v2 is configured - the only way to tell a working client
 #: secret from a wrong one - so it reaches Skilljar and belongs on the open-world side. This
 #: test failing is what caught the annotation when the behaviour changed.
+#: `report_a_problem` left when it began asking PyPI for the latest version (#108).
 LOCAL_ONLY = {
     "describe_capabilities",
     "demonstration_plan",
-    "report_a_problem",
     "preview_event_payload",
 }
 

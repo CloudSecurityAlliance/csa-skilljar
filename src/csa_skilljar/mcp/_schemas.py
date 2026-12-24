@@ -33,12 +33,20 @@ class CapabilitiesOut(TypedDict):
     profile: str
     enabled: list[str]
     available_but_disabled: list[str]
+    # What would have to be set -> the tools it would add to the list.
+    tools_not_shown: dict[str, list[str]]
     how_to_change: str
 
 
 class ProblemReportOut(TypedDict):
     report: str
     where_to_file: str
+    installed_version: str
+    latest_version: NotRequired[str]
+    # Left out when PyPI could not be reached: unknown is not the same as current.
+    is_outdated: NotRequired[bool]
+    upgrade_command: str
+    notes: list[str]
 
 
 class CourseOut(TypedDict):

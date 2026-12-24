@@ -20,6 +20,7 @@ from ._config import (
     ClientProvider,
     Settings,
     env_with_file,
+    policy_from_settings,
     presence_from_env,
     settings_from_env,
 )
@@ -60,7 +61,13 @@ def _configure_logging() -> None:
 
 def _run_server(settings: Settings, provider: ClientProvider) -> None:
     """Seam so tests can stub the blocking call."""
-    create_server(provider, settings=settings).run(transport="stdio")
+    try:
+        show = policy_from_settings(settings)
+    except ValueError:
+        # An unknown profile name. Every tool stays listed and answers with the valid names,
+        # which is readable; failing here would show only "server failed to start".
+        show = None
+    create_server(provider, settings=settings, show=show).run(transport="stdio")
 
 
 def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None) -> int:

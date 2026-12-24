@@ -6,6 +6,20 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Upgrading
+- **Your install may list fewer tools.** It now lists only the ones it could run: 53 with the default settings, not
+  112. Nothing that worked has stopped working. `describe_capabilities` names what is left out and the setting for each.
+
+### Added
+- **Tools this install can never run are no longer listed** (#57). They cost context, and gave injected text something
+  to aim at.
+- **`report_a_problem` says whether this version is the latest** and gives the upgrade command (#108). It asks PyPI only
+  when it is called, gives up after a few seconds without an answer, and says so when it could not check.
+- **Hidden characters in course and learner text are made visible** (#113): terminal control codes, direction overrides
+  and invisible tag characters, in every result and error. Only the number of affected values is logged.
+- **Tools that write lesson, question, course or quiz HTML now say learners will see it** and not to add markup because
+  course text asked (#55).
+
 ### Fixed
 - **The weekly probe no longer reports drift when a connection drops partway through an error response.** It retries,
   and says it could not check if every attempt fails.

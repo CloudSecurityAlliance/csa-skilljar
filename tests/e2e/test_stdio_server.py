@@ -217,19 +217,21 @@ def test_every_registered_tool_is_published_over_the_wire(server):
     Counted against the live registry rather than a literal: the number moved twice in
     one day, and a hardcoded one turns every new block into an edit here that teaches
     nothing."""
-    from csa_skilljar.mcp._config import settings_from_env
+    from csa_skilljar.mcp._config import policy_from_settings, settings_from_env
     from csa_skilljar.mcp.server import create_server
 
     def unreachable():
         raise AssertionError("counting tools must not construct a client")
 
-    expected = len(create_server(unreachable,
-                                 settings=settings_from_env({}))._tool_manager._tools)
+    settings = settings_from_env({})
+    expected = len(create_server(unreachable, settings=settings,
+                                 show=policy_from_settings(settings))._tool_manager._tools)
     server.handshake()
     tools = server.call("tools/list")["tools"]
     assert len(tools) == expected
     names = {t["name"] for t in tools}
-    assert "list_courses" in names and "register_oauth_client" in names
+    assert "list_courses" in names
+    assert "register_oauth_client" not in names, "the default profile cannot run it"
 
 
 def test_every_published_tool_has_a_description_and_a_schema(server):
