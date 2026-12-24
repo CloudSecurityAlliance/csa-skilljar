@@ -46,12 +46,12 @@ def test_each_type_forbids_the_others_content_field(lessons, attrs, forbidden):
     assert forbidden in str(e.value)
 
 
-def test_only_three_types_are_creatable(lessons):
-    """list_lessons filters over eight types; only three can be created."""
+def test_only_four_types_are_creatable(lessons):
+    """list_lessons filters over eight types; only four can be created."""
     with pytest.raises(ToolError) as e:
         lessons["create_lessons"](lessons=[{"course_id": "c1", "type": "ASSET", "title": "T"}])
     msg = str(e.value)
-    assert "HTML" in msg and "MODULAR" in msg and "QUIZ" in msg
+    assert "HTML, MODULAR, QUIZ, WEB_PACKAGE" in msg
 
 
 def test_html_content_must_be_non_empty(lessons):
@@ -146,3 +146,37 @@ def test_an_unknown_id_is_a_per_item_failure(lessons):
     out = lessons["update_lessons"](lessons=[{"id": "nope", "title": "X"}])
     assert out["succeeded"] == 0
     assert out["failed"][0]["code"] == "not_found"
+
+
+# --- web-package lessons (#156) ---------------------------------------------------------
+
+def test_a_web_package_lesson_can_be_created_with_a_size(lessons):
+    out = lessons["create_lessons"](lessons=[{
+        "course_id": "c1", "title": "SCORM", "type": "WEB_PACKAGE", "web_package_id": "wp1",
+        "width_px": 800, "height_px": None}])
+    assert out["succeeded"] == 1
+    got = lessons["get_lesson"](id=out["ids"][0])
+    assert (got["web_package_id"], got["width_px"], got["height_px"]) == ("wp1", 800, None)
+
+
+@pytest.mark.parametrize("extra, says", [
+    ({"type": "WEB_PACKAGE"}, "web_package_id"),
+    ({"type": "WEB_PACKAGE", "web_package_id": "w", "quiz_id": "q"}, "belongs to QUIZ"),
+    ({"type": "HTML", "content_html": "x", "web_package_id": "w"}, "belongs to WEB_PACKAGE"),
+    ({"type": "HTML", "content_html": "x", "width_px": 1}, "belong to WEB_PACKAGE"),
+    ({"type": "WEB_PACKAGE", "web_package_id": "w", "width_px": -1}, "whole number"),
+    ({"type": "WEB_PACKAGE", "web_package_id": "w", "height_px": "9"}, "whole number"),
+    ({"type": "WEB_PACKAGE", "web_package_id": "w", "height_px": 2**31}, "2147483647"),
+    ({"type": "WEB_PACKAGE", "web_package_id": "w", "height_px": True}, "whole number"),
+])
+def test_a_wrong_web_package_lesson_is_caught_before_sending(lessons, extra, says):
+    with pytest.raises(ToolError, match=says):
+        lessons["create_lessons"](lessons=[{"course_id": "c1", "title": "t", **extra}])
+
+
+def test_null_returns_a_dimension_to_automatic(lessons):
+    made = lessons["create_lessons"](lessons=[{
+        "course_id": "c1", "title": "t", "type": "WEB_PACKAGE", "web_package_id": "w",
+        "width_px": 800}])["ids"][0]
+    lessons["update_lessons"](lessons=[{"id": made, "width_px": None}])
+    assert lessons["get_lesson"](id=made)["width_px"] is None

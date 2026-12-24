@@ -66,13 +66,16 @@ READ_EVENTS = "events.read"
 WRITE_WEB_PACKAGES = "webpackages.write"
 DELETE_WEB_PACKAGES = "webpackages.delete"
 ADMIN_CREDENTIALS = "admin.credentials"
+# Who changed what, with the old and new values: staff activity and whatever they typed,
+# learners' details included. Its own capability, so neither reporting nor people grants it.
+READ_AUDIT = "audit.read"
 
 ALL_CAPABILITIES: tuple[str, ...] = (
     READ_CONTENT, READ_PEOPLE, READ_REPORTING, WRITE_CONTENT, DELETE_CONTENT,
     WRITE_PEOPLE, WRITE_ENROLMENT, DESTRUCTIVE_PEOPLE, ADMIN_CREDENTIALS,
     READ_GROUPS, WRITE_GROUPS, DELETE_GROUPS, READ_PUBLISHING, WRITE_PUBLISHING,
     READ_WEB_PACKAGES, WRITE_WEB_PACKAGES, DELETE_WEB_PACKAGES, READ_PROGRESS,
-    READ_COMMERCE, READ_EVENTS, DELETE_PUBLISHING,
+    READ_COMMERCE, READ_EVENTS, DELETE_PUBLISHING, READ_AUDIT,
 )
 
 # Named profiles, because nobody composes a capability list correctly under time
@@ -88,7 +91,7 @@ PROFILES: dict[str, tuple[str, ...]] = {
     "reporting": (READ_REPORTING, READ_CONTENT, READ_COMMERCE),
     "operations": (READ_CONTENT, READ_PEOPLE, READ_REPORTING, WRITE_ENROLMENT,
                    READ_GROUPS, READ_PUBLISHING, READ_WEB_PACKAGES, READ_PROGRESS),
-    "admin": (ADMIN_CREDENTIALS,),
+    "admin": (ADMIN_CREDENTIALS, READ_AUDIT),
     # One-off: unpublish a published course, then delete its web package, behind a
     # temporary OAuth client scoped to the same four things. Reads are included so a
     # run can confirm state before and after. It grants no content, people, credential
@@ -102,6 +105,12 @@ PROFILES: dict[str, tuple[str, ...]] = {
 # Every Backend method needs an entry. None means "no capability required" (a pure
 # read the policy does not gate); a string names the capability that gates it.
 _GATES: dict[str, str | None] = {
+    "list_audit_events": READ_AUDIT,
+    "list_student_domains": READ_PEOPLE,
+    # Both ways are write, not destructive: removing ends the membership and adding
+    # switches the same one back on.
+    "add_student_domains": WRITE_PEOPLE,
+    "remove_student_domain": WRITE_PEOPLE,
     "list_courses": READ_CONTENT,
     "get_course": READ_CONTENT,
     "list_lessons": READ_CONTENT,
@@ -262,6 +271,7 @@ ALWAYS_CONTACTS: frozenset[str] = frozenset({
     "send_password_reset",      # a reset link, to that learner's inbox
     "set_student_password",     # notifies the account holder
     "bulk_enroll",              # Skilljar emails each enrolled learner
+    "add_student_domains",      # not documented either way, so assume a welcome email
 })
 
 #: Contacts a person only when an argument asks for it. The upstream API models the

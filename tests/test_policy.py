@@ -67,10 +67,11 @@ EXPECTED_BY_CAPABILITY = {
                        "list_course_ratings"},
     "enrolment.write": {"update_enrollments", "complete_enrollments",
                         "bulk_enroll"},
-    "people.read": {"list_students", "get_student",
+    "people.read": {"list_students", "get_student", "list_student_domains",
                     # Instructor emails and learner registrations are both personal data.
                     "list_ilt_instructors", "list_vilt_registrations"},
     "people.write": {"create_students", "update_students",
+                     "add_student_domains", "remove_student_domain",
                      # A learner's own registration answers.
                      "create_signup_field_values", "update_signup_field_values"},
     # Deliberately NOT in people.write: a credential for routine learner administration
@@ -103,6 +104,8 @@ EXPECTED_BY_CAPABILITY = {
     # Deliberately NOT in groups.write: deleting a group is a HARD delete and takes its
     # memberships and course-visibility overrides with it at the database level.
     "groups.delete": {"delete_groups"},
+    # Names staff and holds whatever they typed, so no reporting or people profile has it.
+    "audit.read": {"list_audit_events"},
     "events.read": {"list_webhooks", "get_webhook", "get_sample_event_payload"},
     "commerce.read": {"list_promo_codes", "list_promo_code_pools", "list_offers",
                       "list_training_credit_codes", "get_purchase"},
@@ -162,6 +165,10 @@ CALL_ARGS = {
     "create_students": {"items": []}, "update_students": {"items": []},
     "anonymize_student": {"student_id": "s1"},
     "deactivate_student": {"student_id": "s1"},
+    "list_student_domains": {"student_id": "s1"},
+    "add_student_domains": {"student_id": "s1", "domain_ids": []},
+    "remove_student_domain": {"student_id": "s1", "domain_id": "d1"},
+    "list_audit_events": {},
     "set_student_password": {"student_id": "s1", "password": "x"},
     "send_password_reset": {"student_id": "s1", "domain": "d"},
     "list_groups": {}, "get_group": {"group_id": "g1"},
@@ -363,7 +370,7 @@ WHAT_EACH_PROFILE_HOLDS = {
     "reporting": {"reporting.read", "content.read", "commerce.read"},
     "operations": {"content.read", "people.read", "reporting.read", "enrolment.write",
                    "groups.read", "publishing.read", "webpackages.read", "progress.read"},
-    "admin": {"admin.credentials"},
+    "admin": {"admin.credentials", "audit.read"},
     "package-cleanup": {"publishing.read", "publishing.write", "webpackages.read",
                         "webpackages.delete"},
 }
@@ -476,7 +483,7 @@ def test_credentials_property_does_not_hand_out_the_credential():
 def test_the_tools_that_email_real_people_are_named():
     import csa_skilljar.policy as P
     assert P.ALWAYS_CONTACTS == {
-        "send_password_reset", "set_student_password", "bulk_enroll",
+        "send_password_reset", "set_student_password", "bulk_enroll", "add_student_domains",
     }, ("a method was added to or removed from ALWAYS_CONTACTS. That is a decision about "
         "whether this server can email CSA's learners - make it deliberately.")
     assert P.CONTACTS_WHEN == {"complete_enrollments": "send_notifications"}, (
