@@ -4,13 +4,10 @@ Index of **all** open work on this project. One line per item; detail lives in G
 design spec, or the logs this file points at. Per the CINO todo-index convention, sweeping this
 file plus open GitHub Issues finds everything.
 
-**Status: all seventeen blocks on `main` — 112 tools (84 v2, 27 v1, plus `demonstration_plan`). Released to PyPI through v0.15.0. v1.0.0 waits on live write verification → `WAITING-FOR-003`. The largest open body of work is the 23-issue security-audit backlog → [#76](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/76).**
+**Status: every planned tool is built: 116 (88 on v2, 27 on v1, plus `demonstration_plan`). v1.0.0 waits on live write verification → `WAITING-FOR-003`. The largest open body of work is the security-audit backlog → [#76](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/76).**
 
 ## Blocked / waiting
 
-- Obtain a v2 OAuth client (id + secret) scoped for development → `WAITING-FOR-002`.
-  **Blocks only the v0.0.1 release**, not development — Block 1 was built entirely
-  offline against `FakeBackend`, and Block 2 can be too.
 - v2 endpoints for webhooks and commerce — reserved scopes, not built →
   `WAITING-FOR-001`. Watched by `scripts/check_upstream.py`.
 
@@ -20,39 +17,33 @@ file plus open GitHub Issues finds everything.
   deliberately** (Customer360-Backend#1044). It was added for one cleanup run and is the only
   non-`full` profile holding a delete capability; the guard test pins that exception.
 
-- **23 open issues from security audit `2026-08-30-01` → [#76](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/76).**
-  This is the largest body of open work on the project and it is tracked in GitHub, not
-  here, per the todo-index convention. Two things to read before picking any of them off:
+- **Security audit `2026-08-30-01`: six issues still open** →
+  [#76](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/76). What was fixed is in its
+  [remediation record](docs/security-audits/2026-08-30-defending-code-reference-harness-claude/REMEDIATION.md).
   - **[#54](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/54) gates
-    [#55](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/55).** The top
-    finding's severity depends on whether Skilljar sanitises `content_html` on render,
-    which cannot be settled from this repository. Test it against an isolated *unpublished*
-    course with guaranteed teardown — a payload in a published lesson is a live
-    vulnerability you created.
-  - **[#66](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/66) closes a
-    class.** Five findings are one pattern: a hand-maintained description drifting from the
-    policy it describes. Patching the five leaves the sixth instance equally invisible. The
-    same pattern produced four separate defects between 2026-08-30 and 08-31 — the stale v1
-    credential message, `CSA_SKILLJAR_ENV_FILE` being set and ignored, and two stale status
-    banners — so this is the highest-leverage item in the set.
-  - [#63](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/63) is **half done**:
-    v0.15.0 fixed both stale strings. What remains is that a **v1-only install can call no
-    tool at all** — `ClientProvider.__call__` raises on the missing v2 credential before the
-    v1 backend is constructed. Verified still broken 2026-08-31.
+    [#55](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/55) and
+    [#74](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/74).** Whether Skilljar cleans
+    `content_html` when it shows it can't be settled from this repository. Test it on an isolated *unpublished*
+    course with guaranteed teardown: a payload in a published lesson is a live vulnerability you created.
+  - Not blocked: a lock file for CI (#69), a scheduled check of the publishing and branch rules (#73), and a
+    generated audit index (#75).
 
 - **Move assets and learning paths from v1 to v2** →
   [#81](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/81). ADR-002 says v2 owns every
   capability v2 has; ADR-004 says the tool names do not change. Not all of it can move: v2 has no course
   series and no learner's path enrolments, and it lists items by **published-path** id where
   `list_path_items` takes a path id.
-  - **Needs Kurt:** the OAuth client re-issued with `assets:read` and the paths read scope.
+  - **Needs the project owner:** the OAuth client re-issued with `assets:read` and `paths:read`, and
+    `audit:read` for `list_audit_events`.
     Credential issuance is never delegated to AI (`RACI.md`).
-- **New in v2 and not fully covered:** `create_lessons` can't make a `WEB_PACKAGE` lesson, no tool shows
-  that type's own fields, and nothing reads a student's domain memberships. The snapshots in `specs/` are current as of 2026-12-22
+- **`feat/dashboard-backend-reads` is parked** →
+  [#110](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/110). It reads undocumented dashboard pages through
+  a browser. Don't delete or merge it without the project owner's decision.
+- The snapshots in `specs/` are current as of 2026-12-22
   and [`specs/PROVENANCE.md`](specs/PROVENANCE.md) lists what changed.
 
 - **Writes to Skilljar are OFF** → `WAITING-FOR-003`. Enforced by `ReadOnlyClient` in
-  `tests/integration/conftest.py`, not by convention. Needs Hannah: is there a sandbox,
+  `tests/integration/conftest.py`, not by convention. Needs the Skilljar administrator: is there a sandbox,
   or a fixture convention for throwaway courses/students? Until then live tests read only.
 - Consider re-issuing the dev OAuth client **read-only**. It currently holds
   `courses:write`, `lessons:write`, `quizzes:write`, `question-banks:write`, which nothing
@@ -124,7 +115,7 @@ work landed, and leaving them would make the sweep lie.
   condition is long met. Two constraints it must carry, both decided 2026-08-27:
   - **Reads only.** Writes are off → `WAITING-FOR-003`. The plan should say up front
     which steps it is skipping and why, rather than quietly omitting them.
-  - **Named accounts only** — `@cloudsecurityalliance.org` and `kurt@seifried.org`, per
+  - **Named CSA test accounts only**, per
     `DATA-RESOURCES.md`. A transcript persists, and the org holds 42,669 real learners.
     Note `filter[email]` is EXACT — Skilljar cannot filter by domain, so the plan has to
     start from specific addresses and scope every learner read by the resolved student
@@ -132,7 +123,7 @@ work landed, and leaving them would make the sweep lie.
 
 ## Consideration pile
 
-- **Lockfile for CI?** `pyproject.toml` pins floors (`httpx>=0.27`, `mcp>=2.1`), not exact
+- **Lockfile for CI?** `pyproject.toml` pins floors (`httpx>=0.29.0`, `mcp>=2.4.0`), not exact
   versions. PUBLIC-GITHUB-REPO-STANDARDS says "consider a lockfile for CI". A library
   should not over-pin what it imposes on consumers, but CI could resolve against a lock so
   a green run means something specific. Decide before v0.1.0.

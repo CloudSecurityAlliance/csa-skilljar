@@ -24,10 +24,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 def _runtime_dependencies() -> list[str]:
     """The package's declared runtime dependencies, excluding extras.
 
-    Read from installed metadata rather than parsing pyproject.toml: `tomllib` is
-    stdlib only from 3.11 and this project's floor is 3.10, which the CI matrix caught
-    immediately. Metadata is also the better source - it is what actually got built and
-    installed, not what the source file intended.
+    Read from installed metadata rather than parsing pyproject.toml: it is what actually
+    got built and installed, not what the source file intended.
     """
     from importlib.metadata import requires
     return [r for r in (requires("csa-skilljar") or []) if "extra ==" not in r]

@@ -6,7 +6,8 @@ tools.
 
 Not affiliated with or endorsed by Skilljar or Gainsight. Skilljar is a trademark of its owner.
 
-> **Status: all seventeen blocks complete. Full 73-tool parity with Skilljar's official server, plus every capability that exists only in v1. v0.15.0 on PyPI.**
+> **Status: every planned tool is built. It has all 73 tools of Skilljar's official server, plus reading what exists only
+> in v1. The tools that change things have not been tested against a real Skilljar site.**
 >
 > **116 tools** — 88 over Skilljar's v2 API, twenty-seven over v1, and `demonstration_plan`.
 > An install lists only the ones its settings allow: 54 by default, all of them read-only. Ask it to
@@ -15,6 +16,9 @@ Not affiliated with or endorsed by Skilljar or Gainsight. Skilljar is a trademar
 > ```
 > uv tool install csa-skilljar
 > ```
+>
+> **[Set it up in your AI app](docs/setup.md)**: Claude, Codex, Antigravity, and what does not work in ChatGPT and Gemini.
+>
 > | | |
 > |---|---|
 > | **Server** | `check_access` · `describe_capabilities` · `report_a_problem` · `demonstration_plan` — a guided tour that is also the end-to-end test, in read-only or read/write mode |
@@ -137,7 +141,7 @@ pipx install csa-skilljar          # also works — the package is a standard wh
 
 Both put a `csa-skilljar-mcp` executable on your `PATH` and keep the package's
 dependencies in their own virtual environment. That isolation is the point rather than a
-nicety: this server requires `mcp>=2.1`, and a machine with `mcp` 1.x installed globally
+nicety: this server requires `mcp>=2.4.0`, and a machine with `mcp` 1.x installed globally
 is exactly the environment that produces the most common MCP failure — 1.x still has
 `mcp.server.fastmcp`, so the wrong version looks plausible right up until it doesn't.
 
@@ -193,6 +197,8 @@ We link Skilljar's own documentation rather than transcribing their dashboard na
 we cannot keep current.
 
 ### Connecting it to an MCP client
+
+Step by step, for each AI app: **[docs/setup.md](docs/setup.md)**. This section explains why it works the way it does.
 
 **If you installed with pipx or uv**, keep the secret out of the client config by putting
 it in a file and naming the file:
@@ -252,17 +258,10 @@ operation, and the sensitive ones are separable — `students:anonymize` (irreve
 `students:deactivate`, and `students:manage-password` can all be withheld from a client used for
 content authoring.
 
-## What it will cover
+## What it covers
 
-Reproduces all 73 official tools, then adds v1-only families in this order:
-
-1. **Learner progress** — per-lesson detail, which v2 does not report
-2. **Assets & media** — v2 has no file upload
-3. **Commerce** — offers, promo codes, purchases, training credits
-4. **Learning paths** — paths, path items, path enrolments
-5. **Events & webhooks** — subscriptions and payload previews
-6. **Instructor-led training** — sessions, instructors, registrations
-7. **Labels & tags**
+All 73 official tools, then what exists only in v1: learner progress, commerce, webhooks, instructor-led training, and
+labels and tags. Files and learning paths are also read through v1 for now (#81).
 
 Deliberately out of scope: catalog page-building, webhook *receiving*, caching, and cross-API
 composite writes. Reasons are in the spec.
@@ -291,7 +290,7 @@ composite writes. Reasons are in the spec.
 **Always use a virtual environment.** The interpreter is pinned by `.python-version`.
 
 ```bash
-python3 -m venv .venv
+python3.14 -m venv .venv
 .venv/bin/python -m pip install -e ".[dev]"
 
 .venv/bin/python -m pytest -q          # offline suite: no network, no credentials

@@ -6,8 +6,10 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-24
+
 ### Upgrading
-- **Your install may list fewer tools.** It now lists only the ones it could run: 54 with the default settings, not
+- **Your install may list fewer tools.** It now lists only the ones its settings allow: 54 with the default settings, not
   112. Nothing that worked has stopped working. `describe_capabilities` names what is left out and the setting for each.
 
 ### Added
@@ -34,9 +36,8 @@ All notable changes to this project are documented here. Format follows
   here has ever been written to real Skilljar. An answer that does not add up is now reported as unknown.
 - **Reads no longer fail when Skilljar leaves a field empty** (#160). One unfinished enrollment, or a question that
   belongs to a quiz and not a bank, made the whole call fail with "Error executing tool". Enrollments, certificates,
-  lessons, questions, quizzes, ratings, published courses, signup field values, learner search, learner progress and assets
-  were affected. Empty fields are now
-  shown as null.
+  lessons, questions, quizzes, ratings, published courses, signup field values, learner search, learner progress and
+  assets were affected. Empty fields are now shown as null.
 - **Anonymizing a learner, setting a password and sending a password reset no longer report an error after they
   worked** (#160). Skilljar answers these with an empty body, which was read as a failure; trying again would have sent
   a second email.
@@ -44,7 +45,6 @@ All notable changes to this project are documented here. Format follows
 - A change that Skilljar may have made, but whose answer was lost or unreadable, now says so instead of "rejected".
 - Creating or rotating an OAuth client no longer risks losing the secret, which is shown once, if Skilljar's answer has
   a different shape: its API document does not describe that answer.
-- New test: every v2 tool is run against answers generated from Skilljar's API document, not only from our own fake.
 - **The weekly probe no longer reports drift when a connection drops partway through an error response.** It retries,
   and says it could not check if every attempt fails.
 - **`check_access` no longer says the v1 key is "not currently needed"** (#63). The corrected guidance was written in
@@ -56,6 +56,13 @@ All notable changes to this project are documented here. Format follows
 - **`demonstration_plan` predicts refusals for tools whose name differs from the operation behind them** (#64), and
   for tools whose credential is not set.
 - **A sign-in token with an empty (`null`) permission claim no longer blocks every call.**
+
+- **The project's own checks are stricter.** Every v2 tool whose answer Skilljar's API document describes is run
+  against answers generated from it, the document checker has tests (#66, #72), and the release check catches a secret file whose name is spelled with
+  look-alike letters (#69).
+
+### Documentation
+- **[A setup guide for each AI app](docs/setup.md)** (#128), including what does not work in ChatGPT and Gemini Desktop.
 
 ### Changed
 - **A read waits out a brief "slow down" or gateway error from Skilljar** (#70): up to three tries and 20 seconds, for

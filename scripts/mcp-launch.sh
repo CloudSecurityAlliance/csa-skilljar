@@ -23,7 +23,7 @@ server="$repo/.venv/bin/csa-skilljar-mcp"
 
 if [ ! -x "$server" ]; then
   echo "csa-skilljar: no server at $server" >&2
-  echo "  create the venv:  python3 -m venv .venv && .venv/bin/python -m pip install -e '.[dev]'" >&2
+  echo "  create the venv:  python3.14 -m venv .venv && .venv/bin/python -m pip install -e '.[dev]'" >&2
   exit 1
 fi
 

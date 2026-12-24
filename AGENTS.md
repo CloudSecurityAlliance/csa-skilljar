@@ -86,7 +86,7 @@ Tests and comments cite them by number.
 3. **Never use `Field(alias=…)` on a tool parameter.** It publishes a correct schema and then
    fails every call. A camelCase wire name must be the literal Python parameter name.
 4. **`mcp.server.fastmcp` does not exist.** It is `from mcp.server import MCPServer`; keep
-   `mcp>=2.1` pinned. Models write the old import confidently.
+   `mcp>=2.4.0` pinned. Models write the old import confidently.
 5. **Sync tool handlers run on worker threads** (`anyio.to_thread.run_sync`). A non-thread-safe
    client must be thread-local, never shared.
 6. **`TypedDict` comes from `typing_extensions`:** below Python 3.12, pydantic silently emits no
