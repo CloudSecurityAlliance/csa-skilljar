@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import functools
 import inspect
+import logging
 from collections.abc import Callable
 from typing import Any, TypeVar
 
@@ -10,6 +11,9 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
 from ... import exceptions as exc
+from .. import _untrusted
+
+log = logging.getLogger(__name__)
 
 F = TypeVar("F", bound=Callable[..., Any])
 
@@ -90,21 +94,25 @@ def translate_errors[F: Callable[..., Any]](fn: F) -> F:
                     page_size = None
                 if page_size is not None and page_size < 1:
                     raise ValueError("page_size must be 1 or greater")
-            return fn(*args, **kwargs)
+            result, changed = _untrusted.scrub(fn(*args, **kwargs))
+            if changed:     # how many, never what: the text itself is somebody else's
+                log.warning("%s: hidden characters in %d value(s) were made visible",
+                            fn.__name__, changed)
+            return result
         except exc.AuthError as e:
             # Covers CredentialsMissing / CredentialsRejected / ScopeError, each of which
             # already carries its own remedy in the message.
-            raise ToolError(str(e)) from e
+            raise ToolError(_untrusted.neutralise(str(e))) from e
         except exc.PolicyError as e:
-            raise ToolError(str(e)) from e
+            raise ToolError(_untrusted.neutralise(str(e))) from e
         except exc.NotFoundError as e:
-            raise ToolError(f"not found: {e}") from e
+            raise ToolError(_untrusted.neutralise(f"not found: {e}")) from e
         except exc.ConflictError as e:
             # A relationship refusal, not a permission one. The message names what still
             # references the thing and how to release it, so it must survive.
-            raise ToolError(f"refused: {e}") from e
+            raise ToolError(_untrusted.neutralise(f"refused: {e}")) from e
         except exc.ApiError as e:
-            raise ToolError(f"Skilljar rejected the request: {e}") from e
+            raise ToolError(_untrusted.neutralise(f"Skilljar rejected the request: {e}")) from e
         except exc.SkilljarError as e:
             # Backstop. A new SkilljarError subclass with no clause of its own would
             # otherwise become an UnexpectedToolError with the message DISCARDED, and
@@ -112,8 +120,8 @@ def translate_errors[F: Callable[..., Any]](fn: F) -> F:
             # base class here means a missed subclass degrades to a readable message
             # rather than to silence. test_error_translation.py asserts every subclass
             # is reachable, so this should never be the clause that fires.
-            raise ToolError(str(e)) from e   # pragma: no cover - unreachable while every
-            # subclass keeps a clause above; covering it would mean defining a throwaway
+            raise ToolError(_untrusted.neutralise(str(e))) from e   # pragma: no cover
+            # Unreachable while every subclass keeps a clause above; covering it would mean defining a throwaway
             # subclass, which tests the test rather than the backstop. The backstop exists
             # for the subclass somebody adds WITHOUT updating this function, and that one
             # cannot be written in advance.
@@ -121,5 +129,5 @@ def translate_errors[F: Callable[..., Any]](fn: F) -> F:
             # The library raises plain ValueError for a bad argument value. Without this
             # clause each becomes an UnexpectedToolError with the message dropped, so the
             # model sees "Error executing tool X" and cannot correct itself.
-            raise ToolError(f"invalid argument: {e}") from e
+            raise ToolError(_untrusted.neutralise(f"invalid argument: {e}")) from e
     return wrapped  # type: ignore[return-value]

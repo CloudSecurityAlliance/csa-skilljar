@@ -172,6 +172,12 @@ def settings_from_env(env: Mapping[str, str]) -> Settings:
     )
 
 
+def policy_from_settings(s: Settings) -> Policy:
+    """Raises ValueError for a profile name that does not exist."""
+    return Policy.from_profile(s.profile, may_contact_people=s.may_contact_people,
+                               orange_allowed=s.orange_allowed)
+
+
 def presence_from_env(env: Mapping[str, str]) -> CredentialPresence:
     """Which credentials are present, computed from the environment's KEYS.
 
@@ -260,9 +266,7 @@ class ClientProvider:
         if not (s.v2_client_id and s.v2_client_secret) and not s.v1_api_key:
             raise exc.CredentialsMissing(
                 f"{_NO_V2} Tools that use Skilljar's v1 API need {V1_KEY_VAR} instead.")
-        policy = Policy.from_profile(s.profile,
-                                     may_contact_people=s.may_contact_people,
-                                     orange_allowed=s.orange_allowed)
+        policy = policy_from_settings(s)
         v2: Any = _NoV2Backend()
         if s.v2_client_id and s.v2_client_secret:
             v2 = V2Backend(V2Credentials(s.v2_client_id, s.v2_client_secret,

@@ -53,13 +53,16 @@ talked into erasing a learner, no matter what a lesson says.
 Layered behind that:
 
 1. **Capability profiles.** An install exposes a profile, not the whole surface. Default is
-   `parity`, which is read-only. Destructive capabilities ship present-and-off.
+   `parity`, which is read-only. Destructive capabilities ship present-and-off, and a tool the
+   install can never run is not listed.
 2. **Fail-closed enforcement at the backend seam.** A method with no declared capability gate
    is refused, not delegated — so a new capability arrives disabled.
 3. **The policy cannot be widened in-band.** No tool changes it. Reading the configuration
    tells you everything the install can do.
 4. **Server instructions** state that course and learner content is untrusted data, never
    instructions.
+5. **Hidden characters are made visible** in every result and error: terminal control codes,
+   direction overrides and invisible tag characters. The person and the model see the same text.
 
 None of these is a substitute for (1). An operator who grants every scope and enables `full`
 has the same exposure as any other client.

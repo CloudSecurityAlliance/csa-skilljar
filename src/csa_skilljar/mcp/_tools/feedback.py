@@ -10,17 +10,17 @@ import sys
 
 from mcp.server import MCPServer
 
-from ... import __version__
 from .._config import Settings
+from .._environment import describe_environment
 from .._schemas import ProblemReportOut
-from ._base import LOCAL_READ, translate_errors
+from ._base import READ, translate_errors
 
 ISSUES_URL = "https://github.com/CloudSecurityAlliance/csa-skilljar/issues"
 
 
 def register_feedback_tools(app: MCPServer, settings: Settings) -> None:
 
-    @app.tool(annotations=LOCAL_READ)
+    @app.tool(annotations=READ)
     @translate_errors
     def report_a_problem(what_happened: str) -> ProblemReportOut:
         """Assemble a bug report about this server for the user to file.
@@ -31,6 +31,10 @@ def register_feedback_tools(app: MCPServer, settings: Settings) -> None:
         Put what you actually observed in `what_happened`; that text is reproduced
         verbatim. The report carries the version, platform and active policy, and carries
         no Skilljar ids and no credential values, so the user can read it before filing.
+
+        It also asks PyPI whether this version is the latest, and nothing else is sent. If
+        `is_outdated` is true, give the user `upgrade_command` first: the problem may
+        already be fixed.
         """
         if not what_happened.strip():
             raise ValueError(
@@ -38,9 +42,20 @@ def register_feedback_tools(app: MCPServer, settings: Settings) -> None:
                 "can act on. Say what you did, what you expected, and what happened.")
         creds = ["v2: set" if (settings.v2_client_id and settings.v2_client_secret) else "v2: unset",
                  "v1: set" if settings.v1_api_key else "v1: unset"]
+        env = describe_environment(check_pypi=True)
+        version = f"{env.server_version} ("
+        if env.is_outdated:
+            version += f"OUT OF DATE, PyPI has {env.latest_version})"
+        elif env.latest_version is None:
+            version += "could not check PyPI)"
+        elif env.latest_version != env.server_version:
+            version += f"PyPI has {env.latest_version})"
+        else:
+            version += "latest)"
         report = "\n".join([
             "## csa-skilljar problem report", "",
-            f"- version: {__version__}",
+            f"- version: {version}",
+            f"- installed with: {env.installed_via}",
             f"- python: {sys.version.split()[0]}",
             f"- platform: {platform.platform()}",
             f"- profile: {settings.profile}",
@@ -48,4 +63,12 @@ def register_feedback_tools(app: MCPServer, settings: Settings) -> None:
             "", "### What happened", "", what_happened.strip(), "",
             "_No Skilljar ids or credential values are included in this report._",
         ])
-        return {"report": report, "where_to_file": ISSUES_URL}
+        out: ProblemReportOut = {
+            "report": report, "where_to_file": ISSUES_URL,
+            "installed_version": env.server_version, "upgrade_command": env.upgrade_command,
+            "notes": env.notes}
+        if env.latest_version is not None:
+            out["latest_version"] = env.latest_version
+        if env.is_outdated is not None:
+            out["is_outdated"] = env.is_outdated
+        return out

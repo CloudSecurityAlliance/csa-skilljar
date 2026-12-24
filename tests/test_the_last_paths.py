@@ -348,7 +348,7 @@ def test_the_run_seam_actually_starts_the_server(monkeypatch):
         def run(self, transport):
             started["transport"] = transport
 
-    monkeypatch.setattr(cli, "create_server", lambda provider, settings: Stub())
+    monkeypatch.setattr(cli, "create_server", lambda provider, settings, show: Stub())
     cli._run_server(cli.Settings(), lambda: None)
     assert started["transport"] == "stdio", "the server must be started on stdio"
 

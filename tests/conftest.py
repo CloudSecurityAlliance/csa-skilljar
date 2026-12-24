@@ -33,6 +33,14 @@ def no_unexpected_error_logs(request, caplog):
     )
 
 
+@pytest.fixture(autouse=True)
+def no_real_pypi(monkeypatch):
+    """`report_a_problem` asks PyPI for the latest version. No test may really do that."""
+    def refuse(*args, **kwargs):
+        raise OSError("tests do not reach the network")
+    monkeypatch.setattr("csa_skilljar.mcp._environment.urllib.request.urlopen", refuse)
+
+
 @pytest.fixture
 def anyio_backend():
     """asyncio only. The server is stdio and the SDK runs on asyncio in practice;
