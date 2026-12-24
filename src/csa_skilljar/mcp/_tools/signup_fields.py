@@ -42,15 +42,15 @@ def _batch_out(envelope: dict[str, Any]) -> BatchResultOut:
 
 def _flatten(row: dict[str, Any]) -> SignupFieldValueOut:
     attrs = row.get("attributes", {})
-    rels = row.get("relationships", {})
+    rels = row.get("relationships") or {}
     out: dict[str, Any] = {"id": row.get("id", "")}
     for key in ("label", "value"):
         if key in attrs:
             out[key] = attrs[key]
-    student = rels.get("student", {}).get("data", {})
+    student = (rels.get("student") or {}).get("data") or {}
     if student.get("id"):
         out["student_id"] = student["id"]
-    field = rels.get("signup-field", {}).get("data", {})
+    field = (rels.get("signup-field") or {}).get("data") or {}
     if field.get("id"):
         out["signup_field_id"] = field["id"]
     return cast(SignupFieldValueOut, out)

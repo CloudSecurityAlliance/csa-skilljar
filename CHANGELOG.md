@@ -29,7 +29,7 @@ All notable changes to this project are documented here. Format follows
   belongs to a quiz and not a bank, made the whole call fail with "Error executing tool". Enrollments, certificates,
   lessons, questions, quizzes, ratings, published courses, signup field values, learner search, learner progress and assets
   were affected. Empty fields are now
-  left out of the result.
+  shown as null.
 - **Anonymizing a learner, setting a password and sending a password reset no longer report an error after they
   worked** (#160). Skilljar answers these with an empty body, which was read as a failure; trying again would have sent
   a second email.

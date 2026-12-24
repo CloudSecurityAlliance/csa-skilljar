@@ -158,6 +158,12 @@ def test_every_field_that_may_be_null_can_be(name):
     run(name, everything="nulls")
 
 
+def test_a_null_that_means_something_reaches_the_person():
+    """A certificate that never expires is not one whose expiry Skilljar left out."""
+    out = run("get_certificate", everything="nulls")
+    assert "expires_at" in out and out["expires_at"] is None
+
+
 BATCH = sorted(t for t in V2_TOOLS if t not in UNDESCRIBED
                and {"succeeded", "failed"} <= set(run(t, True)))
 
@@ -214,14 +220,17 @@ class Refuses(Skilljar):
 
 @pytest.mark.parametrize("answer", [
     httpx.ReadTimeout("slow"), httpx.Response(200, text="<html>"), httpx.Response(204),
-    httpx.Response(504, text="gateway")],
-    ids=["no answer", "unreadable", "empty where a result was due", "gateway timeout"])
+    httpx.Response(504, text="gateway"), httpx.Response(200, json=None, text="null"),
+    httpx.Response(503, headers={"Retry-After": "120"})],
+    ids=["no answer", "unreadable", "empty where a result was due", "gateway timeout", "null",
+         "unavailable"])
 @pytest.mark.parametrize("name", ["create_courses", "register_oauth_client"])
 def test_a_change_with_no_readable_answer_is_not_called_a_failure(name, answer):
     """Told it failed, somebody sends it again: a second set of courses, a second credential."""
     with pytest.raises(ToolError, match="Look before trying again") as caught:
         call(name, Refuses(answer))
     assert "rejected" not in str(caught.value)
+    assert "then try again" not in str(caught.value)
 
 
 @pytest.mark.parametrize("name", ["create_courses", "register_oauth_client"])

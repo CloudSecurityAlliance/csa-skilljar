@@ -93,6 +93,12 @@ def test_a_status_nobody_has_seen_is_never_reported_as_a_success():
         parse_batch(envelope({"status": "queued", "id": "c1"}, succeeded=1))
 
 
+def test_an_unreadable_row_is_not_a_success():
+    assert parse_batch(envelope(OK, None, succeeded=1, failed=1))["failed"][0]["code"] == "unknown"
+    with pytest.raises(exc.ResultUnknownError):
+        parse_batch(envelope(OK, None, succeeded=2))
+
+
 def test_a_missing_summary_is_an_error_not_a_default():
     with pytest.raises(exc.ResultUnknownError, match="no summary"):
         parse_batch({"data": []})

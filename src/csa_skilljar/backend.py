@@ -76,7 +76,8 @@ def parse_batch(envelope: Envelope) -> dict[str, Any]:
     total = summary.get("total")
     succeeded: list[dict[str, Any]] = []
     failed: list[dict[str, Any]] = []
-    for item in envelope.get("data", []):
+    for item in envelope.get("data") or []:
+        item = item if isinstance(item, dict) else {"status": "unreadable"}
         # Named successes only, so a status we have never seen is not reported as one. The
         # document gives `status` a default, so a row may also leave it out.
         error = item.get("error") or {}
@@ -1640,7 +1641,13 @@ class FakeBackend:
 # v2 documents a 406 for a caller whose Accept rules out its own type.
 _ACCEPT = "application/vnd.api+json, application/json"
 # A lost answer, an unreadable one, or a server error does not mean the change was not made.
-_MAYBE_DONE = "{}. The change may have been made. Look before trying again."
+def _maybe_done(what: object) -> exc.ResultUnknownError:
+    # The waiting advice ends in "then try again", which is wrong for a change.
+    said = str(what).removesuffix(".").removesuffix(", then try again")
+    return exc.ResultUnknownError(
+        f"{said}. The change may have been made. Look before trying again.")
+
+
 # A stop for `_get_all`. At 100 rows a page this is 20,000 rows, for lists that hold tens.
 _MAX_PAGES = 200
 
@@ -1688,15 +1695,14 @@ class V2Backend:
         except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as e:
             raise exc.ApiError(f"could not reach Skilljar, so nothing was sent: {e}") from e
         except httpx.HTTPError as e:
-            raise exc.ResultUnknownError(
-                _MAYBE_DONE.format(f"the connection to Skilljar failed ({e})")) from e
+            raise _maybe_done(f"the connection to Skilljar failed ({e})") from e
         if no_content is not None and r.status_code in (202, 204) and not r.content:
             return no_content
         try:
             return self._receive(r, spec_path)
         except exc.ApiError as e:
             if r.status_code < 300 or r.status_code >= 500:
-                raise exc.ResultUnknownError(_MAYBE_DONE.format(str(e).rstrip("."))) from e
+                raise _maybe_done(e) from e
             raise
 
     def _check_scope(self, method: str, spec_path: str) -> None:
@@ -1740,8 +1746,8 @@ class V2Backend:
             raise exc.ApiError(
                 f"Skilljar returned HTTP {r.status_code} for {spec_path} with JSON that "
                 f"is not an object (got {type(body).__name__})", status=r.status_code)
-        # Only the rows: a null `links.next` is how Skilljar says "last page".
-        return {k: _http.without_nulls(v) if k == "data" else v for k, v in body.items()}
+        result: Envelope = body
+        return result
 
     def _get(self, path: str, params: dict[str, Any] | None = None,
              *, template: str | None = None) -> Envelope:
@@ -2307,12 +2313,10 @@ class V2Backend:
         except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as e:
             raise exc.ApiError(f"could not reach Skilljar, so nothing was sent: {e}") from e
         except httpx.HTTPError as e:
-            raise exc.ResultUnknownError(
-                _MAYBE_DONE.format(f"the connection to Skilljar failed ({e})")) from e
+            raise _maybe_done(f"the connection to Skilljar failed ({e})") from e
         wait = _http.wait_message(r)
         if r.status_code >= 500:
-            raise exc.ResultUnknownError(_MAYBE_DONE.format(
-                (wait or f"{spec_path} returned HTTP {r.status_code}").rstrip(".")))
+            raise _maybe_done(wait or f"{spec_path} returned HTTP {r.status_code}")
         if wait:
             raise exc.ApiError(wait, status=r.status_code)
         try:
@@ -2325,11 +2329,14 @@ class V2Backend:
             if 200 <= r.status_code < 300 and not r.content and spec_path == "/v2/auth/revoke":
                 return {"data": {"type": "acknowledgement", "id": spec_path}}
             if 200 <= r.status_code < 300:
-                raise exc.ResultUnknownError(_MAYBE_DONE.format(
-                    f"{spec_path} returned HTTP {r.status_code} with an unreadable body")) from e
+                raise _maybe_done(f"{spec_path} returned HTTP {r.status_code} with an "
+                                  "unreadable body") from e
             raise exc.ApiError(
                 f"{spec_path} returned HTTP {r.status_code} with a non-JSON body",
                 status=r.status_code) from e
+        if not isinstance(payload, dict) and r.status_code < 300:
+            raise _maybe_done(f"{spec_path} returned HTTP {r.status_code} with an "
+                              "unreadable body")
         if not isinstance(payload, dict):
             raise exc.ApiError(
                 f"{spec_path} returned HTTP {r.status_code} with a "

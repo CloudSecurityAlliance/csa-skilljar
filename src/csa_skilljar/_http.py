@@ -88,17 +88,3 @@ def wait_message(response: Any) -> str | None:
             else "is temporarily unavailable")
     wait = "a minute or two" if asked is None else f"{math.ceil(asked)} seconds"
     return f"Skilljar {what} (HTTP {status}). Wait {wait}, then try again."
-
-
-def without_nulls(value: Any) -> Any:
-    """`value` with every null field left out.
-
-    Skilljar writes null for "not set": an unfinished enrollment has `completed_at: null`.
-    Our results say the same by leaving the field out, and one null in a field promised as
-    text makes the whole call fail with no reason given (#160).
-    """
-    if isinstance(value, dict):
-        return {k: without_nulls(v) for k, v in value.items() if v is not None}
-    if isinstance(value, list):
-        return [without_nulls(v) for v in value]
-    return value
