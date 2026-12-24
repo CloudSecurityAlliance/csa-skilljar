@@ -103,7 +103,7 @@ def build_checks() -> list[tuple[str, int, list[tuple[str, str]]]]:
         ("official MCP tools", tools, [
             (S, r"exposes \*\*(\d+) tools\*\*"),
             ("README.md", r"v2 API in (\d+)"),
-            ("README.md", r"Reproduces all (\d+) official tools"),
+            ("README.md", r"All (\d+) official tools, then"),
             ("ROADMAP.md", r"completing parity \((\d+) tools\)"),
             ("specs/official-mcp/README.md", r"All \*\*(\d+) tools\*\*"),
         ]),
@@ -124,6 +124,23 @@ def build_checks() -> list[tuple[str, int, list[tuple[str, str]]]]:
             ("CHANGELOG.md", r"(\d+)-entity"),
         ]),
     ]
+
+
+def version_floors() -> list[str]:
+    """Every `name>=X` in the living documents must be the one in pyproject.toml.
+
+    A document that gives an older floor sends somebody to install a version that fails.
+    """
+    declared = dict(re.findall(r'"([A-Za-z0-9_.-]+)>=([0-9.]+)"',
+                               (ROOT / "pyproject.toml").read_text(encoding="utf-8")))
+    wrong = []
+    for rel in ("README.md", "AGENTS.md", "TODO.md", "docs/setup.md"):
+        for name, version in re.findall(r"`([A-Za-z0-9_.-]+)>=([0-9.]+)`",
+                                        (ROOT / rel).read_text(encoding="utf-8")):
+            if name in declared and declared[name] != version:
+                wrong.append(f"{rel} says {name}>={version}, pyproject.toml says "
+                             f">={declared[name]}")
+    return wrong
 
 
 def main() -> int:
@@ -153,6 +170,9 @@ def main() -> int:
     parity = _roadmap_parity_tool_sum(); checked += 1
     if parity != tools:
         failures.append(f"ROADMAP parity blocks 2-9 sum to {parity} tools, official registry has {tools}")
+
+    checked += 1
+    failures += version_floors()
 
     print(f"checked {checked} claims across the documentation")
     if failures:

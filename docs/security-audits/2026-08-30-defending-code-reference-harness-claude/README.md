@@ -47,9 +47,9 @@ findings_conditional: 1
 findings_hardening: 13
 findings_informational: 22
 
-remediation_status: deferred-by-design
+remediation_status: in-progress
 remediation_context: "separate session — see Handoff"
-remediation_record: null
+remediation_record: REMEDIATION.md
 supersedes: null
 ---
 

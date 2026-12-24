@@ -353,9 +353,9 @@ def test_typeddicts_are_imported_from_typing_extensions():
     """A static guard for a trap that only fires below Python 3.12.
 
     On 3.12+ `typing.TypedDict` works with pydantic, so a runtime test of structured
-    output cannot catch a wrong import on a modern developer machine - it fails only on
-    the 3.10/3.11 CI legs, or silently for a 3.10 user. This reads the source instead, so
-    it bites everywhere.
+    output cannot catch a wrong import on a modern developer machine - it fails only
+    below 3.12, and silently. The lowest supported Python is a policy that may come down again.
+    This reads the source instead, so it bites everywhere.
     """
     import pathlib
 

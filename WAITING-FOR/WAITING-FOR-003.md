@@ -2,7 +2,7 @@
 
 **Status:** Open
 **Date identified:** 2026-08-27
-**Type:** Person/Response — Hannah, on how testing is done in Skilljar
+**Type:** Person/Response — the Skilljar administrator, on how testing is done in Skilljar
 
 ## Waiting for
 
@@ -59,7 +59,7 @@ the last path rather than guarding it. Costs one dashboard visit; reversible.
 
 ## Trigger
 
-Hannah confirms where writes may go, and either:
+The Skilljar administrator confirms where writes may go, and either:
 
 - credentials for a sandbox/staging organization exist, **or**
 - a fixture convention is written down here, with a cleanup owner named.
@@ -67,7 +67,7 @@ Hannah confirms where writes may go, and either:
 Then: `WAITING-FOR-003` closes, the write half of `tests/integration/` can be built, and
 `READ_ONLY_METHODS` stops being the whole story.
 
-## Questions for Hannah
+## Questions for the Skilljar administrator
 
 1. Is there a Skilljar sandbox, staging, or trial organization CSA can use?
 2. If not, is creating throwaway courses/lessons/quizzes in production acceptable given

@@ -13,6 +13,11 @@ This project is in scope as software in the `CloudSecurityAlliance` organization
 specifically as an MCP server. That policy is authoritative; nothing here overrides it,
 and the process is deliberately not restated so the two cannot drift apart.
 
+**No CVE ID before 1.0.0.** CSA assigns CVE IDs for its own software, but not for software that has not declared version
+1.0.0 ([policy](https://github.com/CloudSecurityAlliance/csa-product-security/blob/main/docs/vulnerability-disclosure-policy.md#cve-identifiers-and-csas-role-as-a-cna)).
+Reports are still triaged and fixed, and may be published as a
+[GitHub security advisory](https://github.com/CloudSecurityAlliance/csa-skilljar/security/advisories) with a GHSA ID.
+
 The rest of this file is what that policy cannot know: **the threat model specific to this
 project.**
 

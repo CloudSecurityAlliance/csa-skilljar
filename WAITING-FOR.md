@@ -11,4 +11,4 @@ observable trigger** — without one it is a wish, not a WAITING-FOR.
 
 **WAITING-FOR-003 is the one that constrains current work.** Writes to Skilljar are OFF and
 enforced, not merely conventional — see that entry for the three layers. Nothing in
-`tests/integration/` may mutate a real organization until Hannah confirms where writes may go.
+`tests/integration/` may mutate a real organization until the Skilljar administrator confirms where writes may go.

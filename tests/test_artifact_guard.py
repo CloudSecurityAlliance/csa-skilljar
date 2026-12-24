@@ -116,3 +116,8 @@ def test_this_projects_own_distribution_passes_if_one_is_built():
     if not built:
         pytest.skip("no dist/ built; run `python -m build` to exercise this")
     assert ca.check(built) == []
+
+
+def test_a_secret_file_spelled_with_look_alike_letters_is_still_caught():
+    """Full-width letters are different characters and the same name to a reader (#69)."""
+    assert ca.offending(["pkg-1.0/\uff0eenv", "pkg-1.0/.ＥＮＶ"])

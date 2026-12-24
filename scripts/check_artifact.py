@@ -23,6 +23,7 @@ import fnmatch
 import pathlib
 import sys
 import tarfile
+import unicodedata
 import zipfile
 
 # Credential-shaped FILENAMES, matched against the basename. Deliberately specific:
@@ -60,8 +61,9 @@ def offending(names: list[str]) -> list[str]:
     """Names that must not ship. Basename for secrets, path prefix for directories."""
     bad = []
     for name in names:
-        base = name.rsplit("/", 1)[-1]
-        if any(fnmatch.fnmatch(base.lower(), pat) for pat in SECRET_FILE_PATTERNS):
+        # The same letters can be spelled in more than one way in Unicode.
+        base = unicodedata.normalize("NFKC", name.rsplit("/", 1)[-1]).casefold()
+        if any(fnmatch.fnmatch(base, pat) for pat in SECRET_FILE_PATTERNS):
             bad.append(name)
             continue
         # An sdist prefixes everything with `pkg-version/`, so compare after that.

@@ -32,7 +32,7 @@ Credential issuance is explicitly not delegated to AI (see `RACI.md`).
 
 ## Next action
 
-Kurt issues a v2 API client in the Skilljar Dashboard.
+The project owner issues a v2 API client in the Skilljar Dashboard.
 
 **Scope it narrowly.** For Phase 1 development the read scopes plus the content-authoring write
 scopes are sufficient:
@@ -58,7 +58,7 @@ A second, deliberately narrower client would let us test the local scope pre-che
 
 ## Resolution — 2026-08-27
 
-Kurt issued a v2 API client and placed its id and secret in the repository's `.env`. The
+The project owner issued a v2 API client and placed its id and secret in the repository's `.env`. The
 trigger is met: `POST https://api.skilljar.com/v2/auth/token` returns an access token.
 
 The client was scoped to exactly the 17 scopes recommended above — no `students:write`,

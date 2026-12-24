@@ -45,7 +45,7 @@ watching someone else's API rather than running our own.
   v1 family retirement (`WAITING-FOR-001`), a parity-surface update (ADR-006), or only a snapshot
   refresh. Update `specs/` in the same PR as any code change so the baseline and the code move
   together.
-- **Owner** — Kurt Seifried
+- **Owner** — Project owner
 - **Last touched** — 2026-08-26 (shipped)
 - **Next review** — 2026-11-26
 - **Notes** — Needs no credentials. The official MCP tool registry can't be read without a person signing in, so it

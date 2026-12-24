@@ -27,7 +27,7 @@ Newest first.
 
 | audit | date | tool | model | interaction | automation | depth | findings | remediation |
 |---|---|---|---|---|---|---|---|---|
-| [2026-08-30 · defending-code-reference-harness / claude](2026-08-30-defending-code-reference-harness-claude/) | 2026-08-30 → 08-31 | claude-code + anthropics/defending-code-reference-harness | claude-opus-5 | heavy | assisted | adversarial | 37 threats · 2 flaws · 1 conditional · 13 hardening | deferred by design |
+| [2026-08-30 · defending-code-reference-harness / claude](2026-08-30-defending-code-reference-harness-claude/) | 2026-08-30 → 08-31 | claude-code + anthropics/defending-code-reference-harness | claude-opus-5 | heavy | assisted | adversarial | 37 threats · 2 flaws · 1 conditional · 13 hardening | [in progress](2026-08-30-defending-code-reference-harness-claude/REMEDIATION.md) |
 
 ---
 
