@@ -9,7 +9,7 @@ All notable changes to this project are documented here. Format follows
 ## [0.18.0] - 2026-12-24
 
 ### Upgrading
-- **Your install may list fewer tools.** It now lists only the ones it could run: 54 with the default settings, not
+- **Your install may list fewer tools.** It now lists only the ones its settings allow: 54 with the default settings, not
   112. Nothing that worked has stopped working. `describe_capabilities` names what is left out and the setting for each.
 
 ### Added

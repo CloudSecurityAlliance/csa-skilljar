@@ -22,8 +22,8 @@ You need at least one of these two credentials. Most tools use the first.
 - **A v2 API client.** A Skilljar administrator makes one in the Skilljar dashboard, under the v2 API clients, and
   gets an id and a secret. **Whoever has the secret acts as your organization**, so ask for only the permissions (scopes)
   you need. Read-only ones end in `:read`.
-- **A v1 API key**, only for learner progress, promo codes, webhooks, instructor-led training, files and learning
-  paths. A v1 key can't be limited: it reaches everything in v1.
+- **A v1 API key**, only for learner progress, commerce (offers, promo codes, purchases, training credits), webhooks,
+  instructor-led training, labels and tags, files and learning paths. A v1 key can't be limited: it reaches everything in v1.
 - **[uv](https://docs.astral.sh/uv/getting-started/installation/).** It also fetches Python 3.14 if you don't have it.
 
 CSA staff: [DesktopSetup](https://github.com/CloudSecurityAlliance/DesktopSetup) does the installation for you. It doesn't
@@ -126,7 +126,7 @@ Ask your AI app, one line at a time:
 1. *"Call csa-skilljar check_access."* It says whether the v2 credential works, whether a v1 key is set, and what
    each one opens. It doesn't try the v1 key: ask for one learner's progress to do that.
 2. *"Call csa-skilljar describe_capabilities."* It says what this install may do, and which setting each hidden tool needs.
-3. *"Use csa-skilljar to list one course."*
+3. *"Use csa-skilljar to list one course."* With only a v1 key, ask for the list of tags instead.
 
 ## 6. Allow changes (optional)
 
