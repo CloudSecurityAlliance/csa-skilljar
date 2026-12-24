@@ -76,9 +76,13 @@ def test_a_read_is_repeated_and_a_write_never_is(slept, status):
     assert writes.calls == 1
 
 
-def test_an_unavailable_service_says_when_to_come_back(slept):
-    with pytest.raises(exc.ApiError, match="unavailable.*503.*120 seconds"):
-        V2Backend(Creds(), http=Http(limited("120", 503))).get_course(course_id="c1")
+@pytest.mark.parametrize("status", [502, 503, 504])
+def test_an_unavailable_service_says_when_to_come_back(slept, status):
+    with pytest.raises(exc.ApiError, match=f"unavailable.*{status}.*120 seconds"):
+        V2Backend(Creds(), http=Http(limited("120", status))).get_course(course_id="c1")
+
+
+def test_with_no_time_an_unavailable_service_is_an_ordinary_error(slept):
     with pytest.raises(exc.ApiError, match="HTTP 503 for /v2/courses/{id}"):
         V2Backend(Creds(), http=Http(limited(status=503))).get_course(course_id="c1")
 
@@ -138,3 +142,23 @@ def test_a_list_that_never_ends_is_an_error_not_a_loop(slept):
     with pytest.raises(exc.ApiError, match="more than 200 pages"):
         V2Backend(Creds(), http=Endless()).list_web_packages()
     assert Endless.n == 200
+
+
+def test_a_whole_list_is_fetched_in_the_largest_pages(slept):
+    asked = []
+
+    class Two:
+        def get(self, url, params, headers):
+            asked.append(params)
+            more = "https://x/?page%5Bcursor%5D=n" if len(asked) == 1 else None
+            return httpx.Response(200, json={"data": [{"id": len(asked)}], "links": {"next": more}})
+    assert len(V2Backend(Creds(), http=Two()).list_web_packages()["data"]) == 2
+    assert asked == [{"page[size]": "100"}, {"page[size]": "100", "page[cursor]": "n"}]
+
+
+def test_a_sign_up_call_reports_the_wait_too(slept):
+    class Post:
+        def post(self, *a, **k):
+            return limited("120", 503)
+    with pytest.raises(exc.ApiError, match="120 seconds"):
+        V2Backend(Creds(), http=Post()).revoke_refresh_token(token="t")

@@ -1608,7 +1608,7 @@ class FakeBackend:
 
 # v2 documents a 406 for a caller whose Accept rules out its own type.
 _ACCEPT = "application/vnd.api+json, application/json"
-# A stop for `_get_all`. At 25 rows a page this is 5,000 rows, for lists that hold tens.
+# A stop for `_get_all`. At 100 rows a page this is 20,000 rows, for lists that hold tens.
 _MAX_PAGES = 200
 
 
@@ -1736,6 +1736,7 @@ class V2Backend:
         The result carries no `has_more`: it is the whole list, not one page of it.
         """
         spec_path = template or path
+        params = {**(params or {}), "page[size]": "100"}      # the most Skilljar serves
         first = page = self._get(path, params, template=template)
         rows = list(page["data"])
         seen: set[str] = set()
@@ -1749,7 +1750,7 @@ class V2Backend:
                 raise exc.ApiError(
                     f"Skilljar returned the same page cursor twice for {spec_path}")
             seen.add(cursor)
-            page = self._get(path, {**(params or {}), "page[cursor]": cursor},
+            page = self._get(path, {**params, "page[cursor]": cursor},
                              template=template)
             rows.extend(page["data"])
         whole = {k: v for k, v in first.items()
@@ -2261,6 +2262,8 @@ class V2Backend:
                                          "Content-Type": "application/json"})
         except httpx.HTTPError as e:
             raise exc.ApiError(f"could not reach Skilljar: {e}") from e
+        if wait := _http.wait_message(r):
+            raise exc.ApiError(wait, status=r.status_code)
         try:
             payload = r.json()
         except ValueError as e:

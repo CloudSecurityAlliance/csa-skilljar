@@ -49,7 +49,8 @@ def test_the_demo_predicts_the_refusal_of_a_renamed_tool(tool, needs):
 
 
 @pytest.mark.parametrize("env, refused_tool, needs, allowed_tool", [
-    ({"CSA_SKILLJAR_V1_API_KEY": "k"}, "list_courses", "CSA_SKILLJAR_V2_CLIENT_ID", "list_labels"),
+    ({"CSA_SKILLJAR_V1_API_KEY": "k"}, "list_courses",
+     "CSA_SKILLJAR_V2_CLIENT_ID and CSA_SKILLJAR_V2_CLIENT_SECRET", "list_labels"),
     ({"CSA_SKILLJAR_V2_CLIENT_ID": "i", "CSA_SKILLJAR_V2_CLIENT_SECRET": "s"},
      "list_labels", "CSA_SKILLJAR_V1_API_KEY", "list_courses"),
 ])

@@ -81,7 +81,7 @@ def send_read(call: Callable[[], Any]) -> Any:
 def wait_message(response: Any) -> str | None:
     """What to say when Skilljar is limiting us or gave a time to come back, else None."""
     status = response.status_code
-    asked = retry_after(response) if status in (429, 503) else None
+    asked = retry_after(response) if status in _RETRY else None
     if status != 429 and asked is None:
         return None
     what = ("is limiting requests from this organization" if status == 429

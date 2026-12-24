@@ -31,7 +31,7 @@ from typing import Any
 from mcp.server import MCPServer
 
 from ...client import SkilljarClient
-from .._config import V1_KEY_VAR, V2_ID_VAR
+from .._config import V1_KEY_VAR, V2_ID_VAR, V2_SECRET_VAR
 from .._gates import capability_for, method_for, served_by_v1
 from ._base import LOCAL_READ, translate_errors
 
@@ -465,7 +465,8 @@ def register_demo_tools(app: MCPServer,
                     client.has_v1 if served_by_v1(step["tool"]) else client.has_v2):
                 refused.append({
                     "tool": step["tool"],
-                    "needs": V1_KEY_VAR if served_by_v1(step["tool"]) else V2_ID_VAR,
+                    "needs": V1_KEY_VAR if served_by_v1(step["tool"])
+                             else f"{V2_ID_VAR} and {V2_SECRET_VAR}",
                     "refused_by": "a credential that is not configured"})
 
         # Scopes as well as capabilities. A first live run predicted zero refusals and
