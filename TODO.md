@@ -8,9 +8,6 @@ file plus open GitHub Issues finds everything.
 
 ## Blocked / waiting
 
-- Obtain a v2 OAuth client (id + secret) scoped for development → `WAITING-FOR-002`.
-  **Blocks only the v0.0.1 release**, not development — Block 1 was built entirely
-  offline against `FakeBackend`, and Block 2 can be too.
 - v2 endpoints for webhooks and commerce — reserved scopes, not built →
   `WAITING-FOR-001`. Watched by `scripts/check_upstream.py`.
 
@@ -20,21 +17,16 @@ file plus open GitHub Issues finds everything.
   deliberately** (Customer360-Backend#1044). It was added for one cleanup run and is the only
   non-`full` profile holding a delete capability; the guard test pins that exception.
 
-- **23 open issues from security audit `2026-08-30-01` → [#76](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/76).**
-  This is the largest body of open work on the project and it is tracked in GitHub, not
-  here, per the todo-index convention. Two things to read before picking any of them off:
+- **Security audit `2026-08-30-01`: six issues still open** →
+  [#76](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/76). What was fixed is in its
+  [remediation record](docs/security-audits/2026-08-30-defending-code-reference-harness-claude/REMEDIATION.md).
   - **[#54](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/54) gates
-    [#55](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/55).** The top
-    finding's severity depends on whether Skilljar sanitises `content_html` on render,
-    which cannot be settled from this repository. Test it against an isolated *unpublished*
-    course with guaranteed teardown — a payload in a published lesson is a live
-    vulnerability you created.
-  - **[#66](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/66) closes a
-    class.** Five findings are one pattern: a hand-maintained description drifting from the
-    policy it describes. Patching the five leaves the sixth instance equally invisible. The
-    same pattern produced four separate defects between 2026-08-30 and 08-31 — the stale v1
-    credential message, `CSA_SKILLJAR_ENV_FILE` being set and ignored, and two stale status
-    banners — so this is the highest-leverage item in the set.
+    [#55](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/55) and
+    [#74](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/74).** Whether Skilljar cleans
+    `content_html` when it shows it can't be settled from this repository. Test it on an isolated *unpublished*
+    course with guaranteed teardown: a payload in a published lesson is a live vulnerability you created.
+  - Not blocked: a lock file for CI (#69), a scheduled check of the publishing and branch rules (#73), and a
+    generated audit index (#75).
 
 - **Move assets and learning paths from v1 to v2** →
   [#81](https://github.com/CloudSecurityAlliance/csa-skilljar/issues/81). ADR-002 says v2 owns every

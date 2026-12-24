@@ -17,10 +17,12 @@ Nothing here has been checked on Windows yet, apart from the automated tests, wh
 
 ## 1. Before you start
 
-- **A Skilljar API client.** A Skilljar administrator makes one in the Skilljar dashboard, under the v2 API clients, and
+You need at least one of these two credentials. Most tools use the first.
+
+- **A v2 API client.** A Skilljar administrator makes one in the Skilljar dashboard, under the v2 API clients, and
   gets an id and a secret. **Whoever has the secret acts as your organization**, so ask for only the permissions (scopes)
   you need. Read-only ones end in `:read`.
-- **Optional: a v1 API key**, for learner progress, promo codes, webhooks, instructor-led training, files and learning
+- **A v1 API key**, only for learner progress, promo codes, webhooks, instructor-led training, files and learning
   paths. A v1 key can't be limited: it reaches everything in v1.
 - **[uv](https://docs.astral.sh/uv/getting-started/installation/).** It also fetches Python 3.14 if you don't have it.
 
@@ -62,7 +64,10 @@ New-Item -ItemType Directory -Force "$HOME\.csa_skilljar" | Out-Null
 notepad "$HOME\.csa_skilljar\skilljar.env"
 ```
 
-Put this in the file, with your own values. Leave out the last line if you have no v1 key.
+Your user folder is normally private to you and the computer's administrators. To see who can read the file, run
+`icacls "$HOME\.csa_skilljar\skilljar.env"` after saving it. The server can't check this on Windows.
+
+Put this in the file, with your own values. Leave out the lines for a credential you don't have.
 
 ```
 CSA_SKILLJAR_V2_CLIENT_ID=...
@@ -72,24 +77,25 @@ CSA_SKILLJAR_V1_API_KEY=...
 
 ## 4. Add it to your app
 
-Replace `<path>` with the path from step 2 and `<file>` with the full path of the file from step 3.
+Replace `<path>` with the path from step 2 and `<file>` with the full path of the file from step 3. Keep the quotation
+marks.
 
 **Claude Code**
 
 ```bash
-claude mcp add --scope user csa-skilljar -e 'CSA_SKILLJAR_ENV_FILE=<file>' -- <path>
+claude mcp add --scope user csa-skilljar -e 'CSA_SKILLJAR_ENV_FILE=<file>' -- '<path>'
 ```
 
 **Codex CLI**
 
 ```bash
-codex mcp add csa-skilljar --env 'CSA_SKILLJAR_ENV_FILE=<file>' -- <path>
+codex mcp add csa-skilljar --env 'CSA_SKILLJAR_ENV_FILE=<file>' -- '<path>'
 ```
 
 **Antigravity CLI**
 
 ```bash
-agy mcp add --env 'CSA_SKILLJAR_ENV_FILE=<file>' csa-skilljar <path>
+agy mcp add --env 'CSA_SKILLJAR_ENV_FILE=<file>' csa-skilljar '<path>'
 ```
 
 **Claude Desktop and the Antigravity app** use a settings file. Add the `csa-skilljar` entry beside any servers already
@@ -117,7 +123,8 @@ In JSON, write each `\` in a Windows path twice. **Then quit the app completely 
 
 Ask your AI app, one line at a time:
 
-1. *"Call csa-skilljar check_access."* It says which credentials work and what each one opens.
+1. *"Call csa-skilljar check_access."* It says whether the v2 credential works, whether a v1 key is set, and what
+   each one opens. It doesn't try the v1 key: ask for one learner's progress to do that.
 2. *"Call csa-skilljar describe_capabilities."* It says what this install may do, and which setting each hidden tool needs.
 3. *"Use csa-skilljar to list one course."*
 
@@ -129,7 +136,7 @@ A new install only reads. To allow more, add a setting beside `CSA_SKILLJAR_ENV_
 |---|---|
 | `CSA_SKILLJAR_PROFILE=authoring` | Courses, lessons and quizzes. `describe_capabilities` lists the other profiles |
 | `CSA_SKILLJAR_ALLOW_CONTACTING_PEOPLE=true` | Also allows changes that make Skilljar email people |
-| `CSA_SKILLJAR_ORANGE=<tool name>` | Also allows one named high-risk tool, such as `send_password_reset` |
+| `CSA_SKILLJAR_ORANGE=<tool name>` | Also needed for each high-risk tool, by name. The profile must allow it too: `send_password_reset` needs `full` and the setting above |
 
 **None of the tools that change Skilljar has been tested against a real Skilljar site yet.** Try them on something you can
 afford to lose, and check the result in Skilljar.
@@ -151,5 +158,5 @@ Then restart the AI app. Your settings and credentials stay as they are.
 | A tool is missing, or "not permitted" | Ask for `describe_capabilities`; it names the setting to change |
 | A scope is missing | An administrator adds it to the API client in Skilljar. Restart the app afterwards |
 | "The change may have been made" | Look in Skilljar before trying again |
-| It behaves like an old version | Run `<path> --version`. If it isn't the version you upgraded to, correct `<path>` in the app's settings |
+| It behaves like an old version | Run `'<path>' --version` (in PowerShell, `& '<path>' --version`). If it isn't the version you upgraded to, correct `<path>` in the app's settings |
 | Anything else | Ask for `report_a_problem` |

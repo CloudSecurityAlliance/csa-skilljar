@@ -7,7 +7,7 @@ the evidence. Nothing here was tested by changing anything in a real Skilljar si
 |---|---|---|---|
 | #54 | T1 | **Open** | Whether Skilljar cleans lesson HTML when it shows it. Needs a safe place to test writes (`WAITING-FOR-003`) |
 | #55 | T1 | **Partly** | The tools that write HTML say learners will see it, and not to add markup because course text asked (PR 159). Cleaning it waits for #54 and #94 |
-| #56 | T7 | Fixed | Every value put into a URL is encoded, and both APIs refuse an unknown path (PR 158) |
+| #56 | T7 | Fixed | An id with any character outside a short safe list is refused before a request is built, and both APIs refuse an unknown path (PR 158) |
 | #57 | T8 | Fixed | An install lists only the tools its settings allow (PR 159) |
 | #58, #61, #67, #71 | T9, T16, T14, T29, T31 | Fixed | Before this record was started; see each issue |
 | #59 | T10 | Fixed | The read-only guard allows named reads only, underscore names included (PR 158) |
@@ -28,8 +28,9 @@ the evidence. Nothing here was tested by changing anything in a real Skilljar si
 ## Found while fixing
 
 - **Rejected rows of a bulk change were reported as successes** (#160), and several reads failed whenever Skilljar left a
-  field empty. The audit missed both because the code and its stand-in for Skilljar shared the same mistake. Every tool is now
-  run against answers generated from Skilljar's API document.
+  field empty. The audit missed both because the code and its stand-in for Skilljar shared the same mistake. Every v2
+  tool whose answer Skilljar's API document describes is now run against answers generated from it. Five OAuth-client tools
+  and the v1 tools are not.
 - **Hidden characters** in course text are made visible (#113).
 
 ## Deliberately not done

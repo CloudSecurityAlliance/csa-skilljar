@@ -57,8 +57,8 @@ All notable changes to this project are documented here. Format follows
   for tools whose credential is not set.
 - **A sign-in token with an empty (`null`) permission claim no longer blocks every call.**
 
-- **The project's own checks are stricter.** Every v2 tool is run against answers generated from Skilljar's API document,
-  the document checker has tests (#66, #72), and the release check catches a secret file whose name is spelled with
+- **The project's own checks are stricter.** Every v2 tool whose answer Skilljar's API document describes is run
+  against answers generated from it, the document checker has tests (#66, #72), and the release check catches a secret file whose name is spelled with
   look-alike letters (#69).
 
 ### Documentation

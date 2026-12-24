@@ -137,9 +137,9 @@ def version_floors() -> list[str]:
     for rel in ("README.md", "AGENTS.md", "TODO.md", "docs/setup.md"):
         for name, version in re.findall(r"`([A-Za-z0-9_.-]+)>=([0-9.]+)`",
                                         (ROOT / rel).read_text(encoding="utf-8")):
-            if name in declared and declared[name] != version:
+            if declared.get(name) != version:
                 wrong.append(f"{rel} says {name}>={version}, pyproject.toml says "
-                             f">={declared[name]}")
+                             f"{'>=' + declared[name] if name in declared else 'nothing'}")
     return wrong
 
 

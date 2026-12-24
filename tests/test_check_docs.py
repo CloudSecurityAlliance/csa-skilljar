@@ -48,6 +48,7 @@ def test_the_documents_are_right_today(copy):
     ("README.md", r"All 73 official tools, then", "All the tools, then", "matched nothing"),
     ("ROADMAP.md", r"· (\d+) tools", "· 999 tools", "ROADMAP parity"),
     ("AGENTS.md", r"`mcp>=[0-9.]+`", "`mcp>=2.1`", "AGENTS.md says mcp>=2.1"),
+    ("AGENTS.md", r"`mcp>=", "`mpc>=", "pyproject.toml says nothing"),
 ])
 def test_a_wrong_document_fails(copy, capsys, name, old, new, says):
     copy(name, old, new)
