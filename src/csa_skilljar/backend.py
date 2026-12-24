@@ -1147,7 +1147,7 @@ class FakeBackend:
                                "modified_at": "2026-01-01T00:00:00Z"},
                 "relationships": {"domain": {"data": {"type": "domains", "id": domain_id}}}})
             row["attributes"] |= {"active": True, "expires_at": None}
-            data.append({"status": "succeeded", "id": row["id"], "result": row})
+            data.append({"status": "succeeded", "id": row["id"], "result": copy.deepcopy(row)})
         return self._batch(data)
 
     def remove_student_domain(self, *, student_id: str, domain_id: str) -> Envelope:

@@ -7,7 +7,7 @@ All notable changes to this project are documented here. Format follows
 ## [Unreleased]
 
 ### Upgrading
-- **Your install may list fewer tools.** It now lists only the ones it could run: 53 with the default settings, not
+- **Your install may list fewer tools.** It now lists only the ones it could run: 54 with the default settings, not
   112. Nothing that worked has stopped working. `describe_capabilities` names what is left out and the setting for each.
 
 ### Added

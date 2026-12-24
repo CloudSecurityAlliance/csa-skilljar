@@ -295,7 +295,9 @@ def register_student_tools(app: MCPServer,
         Rows are processed independently: check `failed` before reporting success. `ids` are
         membership ids, not domain ids. Requires the `students:write` OAuth scope.
 
-        Not yet checked against live Skilljar, including whether it emails the learner.
+        Skilljar's document does not say whether this emails the learner, so it is treated as
+        if it does: the install must allow contacting people. Not yet checked against live
+        Skilljar.
         """
         if not domain_ids or not all(d.strip() for d in domain_ids):
             raise ValueError("domain_ids needs at least one domain id, from list_domains")

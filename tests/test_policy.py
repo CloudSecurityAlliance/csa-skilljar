@@ -483,7 +483,7 @@ def test_credentials_property_does_not_hand_out_the_credential():
 def test_the_tools_that_email_real_people_are_named():
     import csa_skilljar.policy as P
     assert P.ALWAYS_CONTACTS == {
-        "send_password_reset", "set_student_password", "bulk_enroll",
+        "send_password_reset", "set_student_password", "bulk_enroll", "add_student_domains",
     }, ("a method was added to or removed from ALWAYS_CONTACTS. That is a decision about "
         "whether this server can email CSA's learners - make it deliberately.")
     assert P.CONTACTS_WHEN == {"complete_enrollments": "send_notifications"}, (

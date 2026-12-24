@@ -130,7 +130,7 @@ def tools():
     # so the fixture has to make them the same way a caller would.
     fns["add_visibility_overrides"](
         id="g0", overrides=[{"published_course_id": f"pc{i}"} for i in range(N)])
-    fns["add_student_domains"](student_id="s0", domain_ids=[f"d{i}" for i in range(N)])
+    fake.add_student_domains(student_id="s0", domain_ids=[f"d{i}" for i in range(N)])
     return fns, fake
 
 

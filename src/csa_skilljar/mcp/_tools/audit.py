@@ -48,8 +48,8 @@ def _check_range(since: str | None, until: str | None) -> None:
     start = _when("filter_created_since", since)
     if start > end:
         raise ValueError("filter_created_since is after filter_created_until")
-    # A minute's grace: "90 days ago" was worked out a moment before this ran.
-    if end - start > dt.timedelta(days=90, minutes=1):
+    # With no end given, a minute's grace: "90 days ago" was worked out a moment before this.
+    if end - start > dt.timedelta(days=90, minutes=0 if until else 1):
         raise ValueError("the range is more than 90 days, the most Skilljar allows. Ask in "
                          "parts, giving both filter_created_since and filter_created_until")
 

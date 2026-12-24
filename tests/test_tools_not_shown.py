@@ -1,4 +1,7 @@
 """An install lists only the tools it could ever run, and says what it left out (#57)."""
+import pathlib
+import re
+
 import pytest
 
 from csa_skilljar.mcp import cli
@@ -93,3 +96,9 @@ def test_the_capabilities_answer_survives_a_profile_that_does_not_exist():
     out = tools(Settings(profile="typo"), hide=False)["describe_capabilities"].fn()
     assert out["enabled"] == [] and out["tools_not_shown"] == {}
     assert "authoring" in out["how_to_change"]
+
+
+def test_the_readme_gives_the_number_a_default_install_lists():
+    readme = (pathlib.Path(__file__).resolve().parent.parent / "README.md").read_text(
+        encoding="utf-8")
+    assert re.findall(r"allow: (\d+) by default", readme) == [str(len(tools(Settings())))]

@@ -17,8 +17,9 @@ EVENT = {"type": "audit-events", "id": "ae1", "attributes": {
     "request_id": None, "endpoint": None, "created_at": "2026-02-01T00:00:00Z"}}
 
 
-def tools(backend, profile="full"):
-    client = SkilljarClient(P.PolicyBackend(backend, P.Policy.from_profile(profile)))
+def tools(backend, profile="full", contact=True):
+    client = SkilljarClient(P.PolicyBackend(backend, P.Policy.from_profile(
+        profile, may_contact_people=contact)))
     app = create_server(lambda: client, settings=Settings(profile=profile))
     return {n: t.fn for n, t in app._tool_manager._tools.items()}
 
@@ -150,6 +151,7 @@ def test_the_newest_change_comes_first_and_time_zones_are_understood():
     ("2026-01-01T00:00:00Z", "2026-06-01T00:00:00Z", "more than 90 days"),
     ("2020-01-01T00:00:00Z", None, "more than 90 days"),
     ("2026-06-01T00:00:00Z", "2026-01-01T00:00:00Z", "is after"),
+    ("2026-01-01T00:00:00Z", "2026-04-01T00:00:30Z", "more than 90 days"),
     ("last week", None, "not a date"), (None, "2026-01-01T00:00:00", "no time zone")])
 def test_a_range_skilljar_would_refuse_is_explained_first(since, until, why):
     ask = tools(FakeBackend(audit_events=[EVENT]))["list_audit_events"]
@@ -186,3 +188,11 @@ def test_a_package_field_on_another_kind_of_lesson_is_a_rejected_row():
                                                  {"id": "w", "width_px": 5}])
     assert out["succeeded"] == 1
     assert out["failed"][0]["detail"] == "width_px is only for WEB_PACKAGE lessons"
+
+
+def test_giving_access_needs_permission_to_contact_people():
+    """Skilljar does not say whether it sends an email, so assume it does."""
+    shut = tools(FakeBackend(students=[{"type": "students", "id": "s1", "attributes": {}}]),
+                 contact=False)
+    with pytest.raises(ToolError, match="ALLOW_CONTACTING_PEOPLE"):
+        shut["add_student_domains"](student_id="s1", domain_ids=["d1"])

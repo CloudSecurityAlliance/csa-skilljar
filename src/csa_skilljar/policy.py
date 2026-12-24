@@ -271,6 +271,7 @@ ALWAYS_CONTACTS: frozenset[str] = frozenset({
     "send_password_reset",      # a reset link, to that learner's inbox
     "set_student_password",     # notifies the account holder
     "bulk_enroll",              # Skilljar emails each enrolled learner
+    "add_student_domains",      # not documented either way, so assume a welcome email
 })
 
 #: Contacts a person only when an argument asks for it. The upstream API models the
